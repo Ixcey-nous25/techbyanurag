@@ -1,5 +1,6 @@
 interface Env {
-  ALLOWED_ORIGIN: string;
+  ALLOWED_ORIGIN?: string;
+  ALLOWED_ORIGINS?: string;
   GITHUB_APP_ID: string;
   GITHUB_BASE_BRANCH: string;
   GITHUB_INSTALLATION_ID: string;
@@ -24,6 +25,13 @@ interface NoteSubmission {
 
 const API_ROOT = 'https://api.github.com';
 const MAX_REQUEST_BYTES = 24_000;
+
+function getAllowedOrigin(request: Request, env: Env): string | null {
+  const origin = request.headers.get('Origin');
+  const configuredOrigins = env.ALLOWED_ORIGINS ?? env.ALLOWED_ORIGIN ?? '';
+  const allowedOrigins = configuredOrigins.split(',').map((value) => value.trim());
+  return origin && allowedOrigins.includes(origin) ? origin : null;
+}
 
 function jsonResponse(
   payload: Record<string, unknown>,
@@ -299,8 +307,17 @@ async function submitPullRequest(
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const origin = request.headers.get('Origin');
-    if (origin !== env.ALLOWED_ORIGIN) return new Response('Forbidden', { status: 403 });
+    const origin = getAllowedOrigin(request, env);
+    if (!origin) {
+      return new Response('Forbidden', {
+        status: 403,
+        headers: { 'Vary': 'Origin' },
+      });
+    }
+
+    if (new URL(request.url).pathname !== '/') {
+      return jsonResponse({ error: 'Not found.' }, 404, origin);
+    }
 
     if (request.method === 'OPTIONS') {
       return new Response(null, {
@@ -319,7 +336,16 @@ export default {
     }
 
     const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
-    const rateLimit = await env.SUBMISSION_LIMITER.limit({ key: ip });
+    let rateLimit: { success: boolean };
+    try {
+      rateLimit = await env.SUBMISSION_LIMITER.limit({ key: ip });
+    } catch (error) {
+      console.error(
+        'Note submission rate limit failed:',
+        error instanceof Error ? error.message : 'Unknown failure'
+      );
+      return jsonResponse({ error: 'Submission service is temporarily unavailable.' }, 503, origin);
+    }
     if (!rateLimit.success) {
       return jsonResponse({ error: 'Too many submissions. Please try again later.' }, 429, origin);
     }

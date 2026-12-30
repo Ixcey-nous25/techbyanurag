@@ -65,11 +65,13 @@ uses `rehype-sanitize` before rendering content.
    npx wrangler deploy --config workers/note-submitter/wrangler.toml
    ```
 
-   Set `PUBLIC_NOTE_SUBMIT_URL` to the resulting Worker URL and
+   Set `PUBLIC_NOTE_SUBMIT_URL` to the resulting Worker root URL (for example,
+   `https://note-submitter.<account>.workers.dev/`) and
    `PUBLIC_TURNSTILE_SITE_KEY` to the widget's site key in the site build
-   environment, then rebuild and deploy the site. Configure branch protection
-   so the base branch requires maintainer review. The Worker only opens PRs; it
-   does not merge them.
+   environment, then rebuild and deploy the site. The Worker accepts `POST /`
+   and does not use a `/submit` path. Configure branch protection so the base
+   branch requires maintainer review. The Worker only opens PRs; it does not
+   merge them.
 
 ## Commands
 
