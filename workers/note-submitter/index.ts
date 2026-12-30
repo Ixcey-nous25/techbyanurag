@@ -5,7 +5,7 @@ interface Env {
   GITHUB_BASE_BRANCH: string;
   GITHUB_INSTALLATION_ID: string;
   GITHUB_OWNER: string;
-  GITHUB_PRIVATE_KEY: string;
+  GITHUB_APP_PRIVATE_KEY: string;
   GITHUB_REPOSITORY: string;
   SUBMISSION_LIMITER: {
     limit(options: { key: string }): Promise<{ success: boolean }>;
@@ -23,14 +23,64 @@ interface NoteSubmission {
   turnstileToken: string;
 }
 
+type NoteField = 'title' | 'description' | 'tags' | 'difficulty' | 'body' | 'turnstileToken';
+type FieldErrors = Partial<Record<NoteField, string>>;
+
+interface SubmissionValidation {
+  note: NoteSubmission | null;
+  fieldErrors: FieldErrors;
+}
+
+interface GitHubApiResponse {
+  payload: unknown;
+  status: number;
+  rawBody: string;
+}
+
+class GitHubApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number
+  ) {
+    super(message);
+    this.name = 'GitHubApiError';
+  }
+}
+
 const API_ROOT = 'https://api.github.com';
 const MAX_REQUEST_BYTES = 24_000;
+const PRIMARY_ALLOWED_ORIGIN = 'https://techbyanurag.me';
 
-function getAllowedOrigin(request: Request, env: Env): string | null {
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function getAllowedOrigin(
+  request: Request,
+  env: Env | null | undefined
+): string | null {
   const origin = request.headers.get('Origin');
-  const configuredOrigins = env.ALLOWED_ORIGINS ?? env.ALLOWED_ORIGIN ?? '';
+  const configuredOrigins =
+    typeof env?.ALLOWED_ORIGINS === 'string'
+      ? env.ALLOWED_ORIGINS
+      : typeof env?.ALLOWED_ORIGIN === 'string'
+        ? env.ALLOWED_ORIGIN
+        : '';
   const allowedOrigins = configuredOrigins.split(',').map((value) => value.trim());
   return origin && allowedOrigins.includes(origin) ? origin : null;
+}
+
+function corsHeaders(origin: string): Record<string, string> {
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Vary': 'Origin',
+  };
 }
 
 function jsonResponse(
@@ -41,71 +91,168 @@ function jsonResponse(
   return new Response(JSON.stringify(payload), {
     status,
     headers: {
-      'Access-Control-Allow-Origin': origin,
-      'Access-Control-Allow-Methods': 'POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
+      ...corsHeaders(origin),
       'Cache-Control': 'no-store',
       'Content-Type': 'application/json; charset=utf-8',
-      'Vary': 'Origin',
       'X-Content-Type-Options': 'nosniff',
     },
   });
 }
 
-function parseSubmission(value: unknown): NoteSubmission | null {
-  if (typeof value !== 'object' || value === null) return null;
-  const record = value as Record<string, unknown>;
+function validateEnvironment(env: Env | null | undefined): string | null {
+  const requiredBindings: Array<[string, unknown]> = [
+    ['GITHUB_APP_ID', env?.GITHUB_APP_ID],
+    ['GITHUB_INSTALLATION_ID', env?.GITHUB_INSTALLATION_ID],
+    ['GITHUB_APP_PRIVATE_KEY', env?.GITHUB_APP_PRIVATE_KEY],
+    ['GITHUB_OWNER', env?.GITHUB_OWNER],
+    ['GITHUB_REPOSITORY', env?.GITHUB_REPOSITORY],
+    ['GITHUB_BASE_BRANCH', env?.GITHUB_BASE_BRANCH],
+    ['TURNSTILE_SECRET_KEY', env?.TURNSTILE_SECRET_KEY],
+    ['TURNSTILE_HOSTNAME', env?.TURNSTILE_HOSTNAME],
+  ];
+  const missing = requiredBindings.find(([, value]) => !isNonEmptyString(value));
+  if (missing) return `Missing Worker binding: ${missing[0]}`;
+  if (typeof env?.SUBMISSION_LIMITER?.limit !== 'function') {
+    return 'Missing Worker binding: SUBMISSION_LIMITER';
+  }
+  return null;
+}
 
-  if (
-    typeof record.title !== 'string' ||
-    typeof record.description !== 'string' ||
-    typeof record.body !== 'string' ||
-    typeof record.turnstileToken !== 'string' ||
-    !Array.isArray(record.tags)
-  ) {
-    return null;
+function privateKeyVariants(value: unknown): string[] {
+  if (!isNonEmptyString(value)) return [];
+  const trimmed = value.trim();
+  const unquoted =
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+      ? trimmed.slice(1, -1).trim()
+      : trimmed;
+  const normalized = unquoted
+    .replace(/\\r\\n/g, '\n')
+    .replace(/\\n/g, '\n')
+    .replace(/\\r/g, '\n')
+    .replace(/\r\n?/g, '\n');
+  const compact = normalized.replace(
+    /-----BEGIN (?:RSA )?PRIVATE KEY-----|-----END (?:RSA )?PRIVATE KEY-----|\s/g,
+    ''
+  );
+  const jsonEscaped = JSON.stringify(value).slice(1, -1);
+  return [...new Set([value, trimmed, unquoted, normalized, compact, jsonEscaped])];
+}
+
+function redactSensitiveText(
+  text: string,
+  env: Env | null | undefined,
+  additionalSecrets: unknown[] = []
+): string {
+  const secrets = [
+    ...privateKeyVariants(env?.GITHUB_APP_PRIVATE_KEY),
+    env?.TURNSTILE_SECRET_KEY,
+    ...additionalSecrets,
+  ];
+  let redacted = text;
+  for (const secret of secrets) {
+    if (isNonEmptyString(secret)) {
+      redacted = redacted.split(secret).join('[REDACTED]');
+    }
+  }
+  return redacted
+    .replace(
+      /-----BEGIN (?:RSA )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA )?PRIVATE KEY-----/g,
+      '[REDACTED PRIVATE KEY]'
+    )
+    .replace(
+      /("(?:access_token|token|private_key|secret)"\s*:\s*)"[^"]*"/gi,
+      '$1"[REDACTED]"'
+    )
+    .replace(/(Bearer\s+)[^\s"',}]+/gi, '$1[REDACTED]');
+}
+
+function errorMessage(error: unknown, env: Env | null | undefined): string {
+  const message = error instanceof Error ? error.message : 'Unknown failure';
+  return redactSensitiveText(message, env);
+}
+
+function isDifficulty(value: unknown): value is NoteSubmission['difficulty'] {
+  return value === 'beginner' || value === 'intermediate' || value === 'advanced';
+}
+
+function parseSubmission(value: unknown): SubmissionValidation {
+  const record = isRecord(value) ? value : {};
+  const fieldErrors: FieldErrors = {};
+  const title = typeof record.title === 'string' ? record.title.trim() : '';
+  const description = typeof record.description === 'string' ? record.description.trim() : '';
+  const body = typeof record.body === 'string' ? record.body.trim() : '';
+  const turnstileToken =
+    typeof record.turnstileToken === 'string' ? record.turnstileToken.trim() : '';
+
+  if (!title) fieldErrors.title = 'Title is required.';
+  else if (title.length < 4) fieldErrors.title = 'Title must be at least 4 characters.';
+  else if (title.length > 120) fieldErrors.title = 'Title must be 120 characters or fewer.';
+
+  if (!description) fieldErrors.description = 'Short description is required.';
+  else if (description.length < 10) {
+    fieldErrors.description = 'Short description must be at least 10 characters.';
+  } else if (description.length > 300) {
+    fieldErrors.description = 'Short description must be 300 characters or fewer.';
   }
 
-  const title = record.title.trim();
-  const description = record.description.trim();
-  const body = record.body.trim();
-  const turnstileToken = record.turnstileToken.trim();
-  if (
-    title.length < 4 ||
-    title.length > 120 ||
-    description.length < 10 ||
-    description.length > 300 ||
-    body.length < 20 ||
-    body.length > 16_000 ||
-    turnstileToken.length === 0 ||
-    turnstileToken.length > 2_048 ||
-    record.tags.length > 8
-  ) {
-    return null;
+  if (!body) fieldErrors.body = 'Note content is required.';
+  else if (body.length < 20) fieldErrors.body = 'Note content must be at least 20 characters.';
+  else if (body.length > 16_000) {
+    fieldErrors.body = 'Note content must be 16,000 characters or fewer.';
   }
 
-  const difficulty = record.difficulty;
-  if (
-    difficulty !== 'beginner' &&
-    difficulty !== 'intermediate' &&
-    difficulty !== 'advanced'
-  ) {
-    return null;
+  if (!turnstileToken) {
+    fieldErrors.turnstileToken = 'Complete the verification challenge.';
+  } else if (turnstileToken.length > 2_048) {
+    fieldErrors.turnstileToken = 'The verification response is too long. Reload the challenge.';
   }
 
   const tags: string[] = [];
-  for (const tag of record.tags) {
-    if (typeof tag !== 'string' || tag.trim().length > 32) return null;
-    const normalized = tag
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '');
-    if (!normalized) return null;
-    if (!tags.includes(normalized)) tags.push(normalized);
+  const tagIssues = new Set<string>();
+  if (!Array.isArray(record.tags)) {
+    tagIssues.add('Enter tags as a comma-separated list.');
+  } else {
+    if (record.tags.length > 8) tagIssues.add('Use no more than 8 tags.');
+    for (const tag of record.tags) {
+      if (typeof tag !== 'string') {
+        tagIssues.add('Tags must be text values.');
+        continue;
+      }
+      const trimmedTag = tag.trim();
+      if (!trimmedTag) {
+        tagIssues.add('Remove empty tags.');
+        continue;
+      }
+      if (trimmedTag.length > 32) {
+        tagIssues.add('Each tag must be 32 characters or fewer.');
+        continue;
+      }
+      const normalized = trimmedTag
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '');
+      if (!normalized) {
+        tagIssues.add('Each tag must contain at least one letter or number.');
+        continue;
+      }
+      if (!tags.includes(normalized)) tags.push(normalized);
+    }
+  }
+  if (tagIssues.size > 0) fieldErrors.tags = [...tagIssues].join(' ');
+
+  const difficulty = record.difficulty;
+  if (!isDifficulty(difficulty)) {
+    fieldErrors.difficulty = 'Select a valid difficulty level.';
   }
 
-  return { title, description, body, tags, difficulty, turnstileToken };
+  if (Object.keys(fieldErrors).length > 0 || !isDifficulty(difficulty)) {
+    return { note: null, fieldErrors };
+  }
+  return {
+    note: { title, description, body, tags, difficulty, turnstileToken },
+    fieldErrors,
+  };
 }
 
 function base64Url(bytes: Uint8Array): string {
@@ -118,82 +265,192 @@ function encodeJson(value: unknown): string {
   return base64Url(new TextEncoder().encode(JSON.stringify(value)));
 }
 
-async function createAppJwt(env: Env): Promise<string> {
-  const pem = env.GITHUB_PRIVATE_KEY.replace(/\\n/g, '\n');
-  const base64 = pem
-    .replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, '');
-  const keyBytes = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
-  const key = await crypto.subtle.importKey(
-    'pkcs8',
-    keyBytes,
-    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
-    false,
-    ['sign']
-  );
-
-  const now = Math.floor(Date.now() / 1_000);
-  const unsigned = `${encodeJson({ alg: 'RS256', typ: 'JWT' })}.${encodeJson({
-    iat: now - 60,
-    exp: now + 540,
-    iss: env.GITHUB_APP_ID,
-  })}`;
-  const signature = await crypto.subtle.sign(
-    'RSASSA-PKCS1-v1_5',
-    key,
-    new TextEncoder().encode(unsigned)
-  );
-  return `${unsigned}.${base64Url(new Uint8Array(signature))}`;
+function derLength(length: number): Uint8Array {
+  if (length < 0x80) return Uint8Array.of(length);
+  const bytes: number[] = [];
+  for (let remaining = length; remaining > 0; remaining >>>= 8) {
+    bytes.unshift(remaining & 0xff);
+  }
+  return Uint8Array.from([0x80 | bytes.length, ...bytes]);
 }
 
-async function githubRequest<T>(
+function wrapPkcs1PrivateKey(pkcs1: Uint8Array): Uint8Array {
+  const algorithmIdentifier = Uint8Array.from([
+    0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01,
+    0x05, 0x00,
+  ]);
+  const octetString = Uint8Array.from([0x04, ...derLength(pkcs1.length), ...pkcs1]);
+  const body = Uint8Array.from([
+    0x02, 0x01, 0x00, ...algorithmIdentifier, ...octetString,
+  ]);
+  return Uint8Array.from([0x30, ...derLength(body.length), ...body]);
+}
+
+function normalizePrivateKey(value: unknown): Uint8Array {
+  if (!isNonEmptyString(value)) {
+    throw new Error('Missing GITHUB_APP_PRIVATE_KEY Worker secret');
+  }
+
+  const trimmed = value.trim();
+  const unquoted =
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+      ? trimmed.slice(1, -1).trim()
+      : trimmed;
+  const pem = unquoted
+    .replace(/\\r\\n/g, '\n')
+    .replace(/\\n/g, '\n')
+    .replace(/\\r/g, '\n')
+    .replace(/\r\n?/g, '\n')
+    .trim();
+  const match = pem.match(
+    /^-----BEGIN (PRIVATE KEY|RSA PRIVATE KEY)-----\s*([A-Za-z0-9+/=\s]+?)\s*-----END \1-----$/
+  );
+  if (!match) {
+    throw new Error('GITHUB_APP_PRIVATE_KEY must be an unencrypted RSA PEM key');
+  }
+
+  let pkcs1: Uint8Array;
+  try {
+    const binary = atob(match[2].replace(/\s/g, ''));
+    pkcs1 = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  } catch {
+    throw new Error('GITHUB_APP_PRIVATE_KEY contains invalid PEM data');
+  }
+  if (pkcs1.length === 0) {
+    throw new Error('GITHUB_APP_PRIVATE_KEY contains an empty PEM payload');
+  }
+  return match[1] === 'RSA PRIVATE KEY' ? wrapPkcs1PrivateKey(pkcs1) : pkcs1;
+}
+
+async function createAppJwt(env: Env): Promise<string> {
+  try {
+    const normalizedKey = normalizePrivateKey(env?.GITHUB_APP_PRIVATE_KEY);
+    const keyData = new Uint8Array(normalizedKey.byteLength);
+    keyData.set(normalizedKey);
+    const key = await crypto.subtle.importKey(
+      'pkcs8',
+      keyData.buffer,
+      { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+      false,
+      ['sign']
+    );
+    const now = Math.floor(Date.now() / 1_000);
+    const unsigned = `${encodeJson({ alg: 'RS256', typ: 'JWT' })}.${encodeJson({
+      iat: now - 60,
+      exp: now + 540,
+      iss: env.GITHUB_APP_ID,
+    })}`;
+    const signature = await crypto.subtle.sign(
+      'RSASSA-PKCS1-v1_5',
+      key,
+      new TextEncoder().encode(unsigned)
+    );
+    return `${unsigned}.${base64Url(new Uint8Array(signature))}`;
+  } catch (error) {
+    console.error('GitHub App JWT signing failed:', errorMessage(error, env));
+    throw new Error('GitHub App JWT signing failed');
+  }
+}
+
+async function githubRequest(
   path: string,
   token: string,
   method = 'GET',
-  body?: Record<string, unknown>
-): Promise<T> {
-  const response = await fetch(`${API_ROOT}${path}`, {
-    method,
-    headers: {
-      Accept: 'application/vnd.github+json',
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-      'User-Agent': 'Anurag-Note-Creator',
-      'X-GitHub-Api-Version': '2022-11-28',
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  if (!response.ok) throw new Error(`GitHub API returned ${response.status}`);
-  return (await response.json()) as T;
-}
-
-async function createInstallationToken(env: Env): Promise<string> {
-  const response = await fetch(
-    `${API_ROOT}/app/installations/${encodeURIComponent(env.GITHUB_INSTALLATION_ID)}/access_tokens`,
-    {
-      method: 'POST',
+  body: Record<string, unknown> | undefined,
+  env: Env
+): Promise<GitHubApiResponse> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_ROOT}${path}`, {
+      method,
       headers: {
         Accept: 'application/vnd.github+json',
-        Authorization: `Bearer ${await createAppJwt(env)}`,
+        Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
         'User-Agent': 'Anurag-Note-Creator',
         'X-GitHub-Api-Version': '2022-11-28',
       },
-      body: JSON.stringify({
-        repositories: [env.GITHUB_REPOSITORY],
-        permissions: { contents: 'write', pull_requests: 'write' },
-      }),
-    }
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch (error) {
+    console.error('GitHub API request failed', {
+      method,
+      path,
+      status: null,
+      body: null,
+      error: errorMessage(error, env),
+    });
+    throw new Error(`GitHub API request failed: ${method} ${path}`);
+  }
+
+  let responseBody: string;
+  try {
+    responseBody = await response.text();
+  } catch (error) {
+    console.error('GitHub API response body could not be read', {
+      method,
+      path,
+      status: response.status,
+      body: '[unreadable]',
+      error: errorMessage(error, env),
+    });
+    throw new Error(`GitHub API response could not be read: ${method} ${path}`);
+  }
+  if (!response.ok) {
+    console.error('GitHub API request failed', {
+      method,
+      path,
+      status: response.status,
+      body: redactSensitiveText(responseBody, env, [token]),
+    });
+    throw new GitHubApiError(
+      `GitHub API returned ${response.status} for ${method} ${path}`,
+      response.status
+    );
+  }
+  if (response.status === 204 && responseBody.length === 0) {
+    return { payload: null, status: response.status, rawBody: responseBody };
+  }
+
+  try {
+    return {
+      payload: JSON.parse(responseBody) as unknown,
+      status: response.status,
+      rawBody: responseBody,
+    };
+  } catch {
+    console.error('GitHub API returned invalid JSON', {
+      method,
+      path,
+      status: response.status,
+      body: redactSensitiveText(responseBody, env, [token]),
+    });
+    throw new Error(`GitHub API returned invalid JSON for ${method} ${path}`);
+  }
+}
+
+async function createInstallationToken(env: Env): Promise<string> {
+  const jwt = await createAppJwt(env);
+  const response = await githubRequest(
+    `/app/installations/${encodeURIComponent(env.GITHUB_INSTALLATION_ID)}/access_tokens`,
+    jwt,
+    'POST',
+    {
+      repositories: [env.GITHUB_REPOSITORY],
+      permissions: { contents: 'write', pull_requests: 'write' },
+    },
+    env
   );
-  if (!response.ok) throw new Error(`GitHub token request returned ${response.status}`);
-  const payload: unknown = await response.json();
-  if (
-    typeof payload !== 'object' ||
-    payload === null ||
-    typeof (payload as Record<string, unknown>).token !== 'string'
-  ) {
+  const payload = response.payload;
+  if (!isRecord(payload) || !isNonEmptyString(payload.token)) {
+    console.error('GitHub installation token response was invalid', {
+      status: response.status,
+      body: redactSensitiveText(response.rawBody, env, [jwt]),
+    });
     throw new Error('GitHub returned an invalid installation token');
   }
-  return (payload as { token: string }).token;
+  return payload.token;
 }
 
 async function verifyTurnstile(
@@ -201,21 +458,80 @@ async function verifyTurnstile(
   remoteIp: string,
   env: Env
 ): Promise<boolean> {
-  const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      secret: env.TURNSTILE_SECRET_KEY,
-      response: token,
-      remoteip: remoteIp,
-    }),
-  });
-  if (!response.ok) throw new Error(`Turnstile validation returned ${response.status}`);
+  let response: Response;
+  try {
+    response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        secret: env.TURNSTILE_SECRET_KEY,
+        response: token,
+        remoteip: remoteIp,
+      }),
+    });
+  } catch (error) {
+    console.error('Turnstile siteverify request failed', {
+      status: null,
+      body: null,
+      error: errorMessage(error, env),
+    });
+    throw new Error('Turnstile siteverify request failed');
+  }
 
-  const result: unknown = await response.json();
-  if (typeof result !== 'object' || result === null) return false;
-  const data = result as Record<string, unknown>;
-  return data.success === true && data.hostname === env.TURNSTILE_HOSTNAME;
+  let responseBody: string;
+  try {
+    responseBody = await response.text();
+  } catch (error) {
+    console.error('Turnstile siteverify response body could not be read', {
+      status: response.status,
+      body: '[unreadable]',
+      error: errorMessage(error, env),
+    });
+    throw new Error('Turnstile siteverify response could not be read');
+  }
+
+  let result: unknown;
+  try {
+    result = JSON.parse(responseBody);
+  } catch {
+    console.error('Turnstile siteverify returned invalid JSON', {
+      status: response.status,
+      body: redactSensitiveText(responseBody, env, [token]),
+    });
+    throw new Error('Turnstile siteverify returned invalid JSON');
+  }
+
+  const data = isRecord(result) ? result : null;
+  const errorCodes = Array.isArray(data?.['error-codes'])
+    ? data['error-codes'].filter((value): value is string => typeof value === 'string')
+    : [];
+  if (!response.ok) {
+    console.error('Turnstile siteverify failed', {
+      status: response.status,
+      errorCodes,
+      body: redactSensitiveText(responseBody, env, [token]),
+    });
+    throw new Error(`Turnstile siteverify returned ${response.status}`);
+  }
+  if (!data) {
+    console.error('Turnstile siteverify returned an invalid response', {
+      status: response.status,
+      body: redactSensitiveText(responseBody, env, [token]),
+    });
+    throw new Error('Turnstile siteverify returned an invalid response');
+  }
+  if (typeof data.hostname !== 'string' || data.hostname !== env.TURNSTILE_HOSTNAME) {
+    console.error('Turnstile hostname mismatch', {
+      expected: env.TURNSTILE_HOSTNAME,
+      received: typeof data.hostname === 'string' ? data.hostname : null,
+      errorCodes,
+    });
+  }
+  if (data.success !== true) {
+    console.error('Turnstile verification rejected', { errorCodes });
+    return false;
+  }
+  return typeof data.hostname === 'string' && data.hostname === env.TURNSTILE_HOSTNAME;
 }
 
 function toBase64(bytes: Uint8Array): string {
@@ -246,22 +562,34 @@ async function submitPullRequest(
   const token = await createInstallationToken(env);
   const basePath = `/repos/${encodeURIComponent(env.GITHUB_OWNER)}/${encodeURIComponent(env.GITHUB_REPOSITORY)}`;
   const baseBranch = encodeURIComponent(env.GITHUB_BASE_BRANCH);
-  const baseRef = await githubRequest<{ object?: { sha?: string } }>(
+  const baseRefResponse = await githubRequest(
     `${basePath}/git/ref/heads/${baseBranch}`,
-    token
+    token,
+    'GET',
+    undefined,
+    env
   );
-  if (typeof baseRef.object?.sha !== 'string') {
+  const baseRef = baseRefResponse.payload;
+  const baseObject = isRecord(baseRef) && isRecord(baseRef.object) ? baseRef.object : null;
+  const baseSha = baseObject?.sha;
+  if (!isNonEmptyString(baseSha)) {
+    console.error('GitHub base branch response was invalid', {
+      status: baseRefResponse.status,
+      body: redactSensitiveText(baseRefResponse.rawBody, env, [token]),
+    });
     throw new Error('GitHub returned an invalid base branch');
   }
 
   const suffix = crypto.randomUUID().slice(0, 8);
   const slug = `${slugify(note.title)}-${suffix}`;
   const branch = `note-submission/${slug}`;
+  const refPath = `${basePath}/git/refs/heads/${branch}`;
   await githubRequest(
     `${basePath}/git/refs`,
     token,
     'POST',
-    { ref: `refs/heads/${branch}`, sha: baseRef.object.sha }
+    { ref: `refs/heads/${branch}`, sha: baseSha },
+    env
   );
 
   const markdown = [
@@ -277,128 +605,228 @@ async function submitPullRequest(
     '',
   ].join('\n');
 
-  await githubRequest(
-    `${basePath}/contents/src/content/notes/${slug}.md`,
-    token,
-    'PUT',
-    {
-      message: `Submit note for review: ${slug}`,
-      content: toBase64(new TextEncoder().encode(markdown)),
-      branch,
+  try {
+    await githubRequest(
+      `${basePath}/contents/src/content/notes/${slug}.md`,
+      token,
+      'PUT',
+      {
+        message: `Submit note for review: ${slug}`,
+        content: toBase64(new TextEncoder().encode(markdown)),
+        branch,
+      },
+      env
+    );
+  } catch (error) {
+    if (error instanceof GitHubApiError && error.status >= 400 && error.status < 500) {
+      await deleteSubmissionBranch(refPath, token, env);
     }
-  );
+    throw error;
+  }
 
-  const pullRequest = await githubRequest<{ number?: number; html_url?: string }>(
-    `${basePath}/pulls`,
-    token,
-    'POST',
-    {
-      title: `Note submission: ${slug}`,
-      head: branch,
-      base: env.GITHUB_BASE_BRANCH,
-      body: 'Community note submission. Review the content before merging; the site sanitizes rendered Markdown during its build.',
+  let pullRequestResponse: GitHubApiResponse;
+  try {
+    pullRequestResponse = await githubRequest(
+      `${basePath}/pulls`,
+      token,
+      'POST',
+      {
+        title: `Note submission: ${slug}`,
+        head: branch,
+        base: env.GITHUB_BASE_BRANCH,
+        body: 'Community note submission. Review the content before merging; the site sanitizes rendered Markdown during its build.',
+      },
+      env
+    );
+  } catch (error) {
+    if (error instanceof GitHubApiError && error.status >= 400 && error.status < 500) {
+      await deleteSubmissionBranch(refPath, token, env);
     }
-  );
-  if (typeof pullRequest.number !== 'number' || typeof pullRequest.html_url !== 'string') {
+    throw error;
+  }
+  const pullRequest = pullRequestResponse.payload;
+  if (
+    !isRecord(pullRequest) ||
+    typeof pullRequest.number !== 'number' ||
+    !isNonEmptyString(pullRequest.html_url)
+  ) {
+    console.error('GitHub pull request response was invalid', {
+      status: pullRequestResponse.status,
+      body: redactSensitiveText(pullRequestResponse.rawBody, env, [token]),
+    });
     throw new Error('GitHub returned an invalid pull request');
   }
   return { number: pullRequest.number, url: pullRequest.html_url };
 }
 
+async function deleteSubmissionBranch(
+  refPath: string,
+  token: string,
+  env: Env
+): Promise<void> {
+  try {
+    await githubRequest(refPath, token, 'DELETE', undefined, env);
+  } catch (error) {
+    console.error('GitHub submission branch cleanup failed:', errorMessage(error, env));
+  }
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const origin = getAllowedOrigin(request, env);
-    if (!origin) {
-      return new Response('Forbidden', {
-        status: 403,
-        headers: { 'Vary': 'Origin' },
-      });
-    }
-
-    if (new URL(request.url).pathname !== '/') {
-      return jsonResponse({ error: 'Not found.' }, 404, origin);
-    }
-
-    if (request.method === 'OPTIONS') {
-      return new Response(null, {
-        status: 204,
-        headers: {
-          'Access-Control-Allow-Origin': origin,
-          'Access-Control-Allow-Methods': 'POST, OPTIONS',
-          'Access-Control-Allow-Headers': 'Content-Type',
-          'Access-Control-Max-Age': '86400',
-          'Vary': 'Origin',
-        },
-      });
-    }
-    if (request.method !== 'POST') {
-      return jsonResponse({ error: 'Method not allowed.' }, 405, origin);
-    }
-
-    const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
-    let rateLimit: { success: boolean };
+    const responseOrigin = origin ?? PRIMARY_ALLOWED_ORIGIN;
     try {
-      rateLimit = await env.SUBMISSION_LIMITER.limit({ key: ip });
-    } catch (error) {
-      console.error(
-        'Note submission rate limit failed:',
-        error instanceof Error ? error.message : 'Unknown failure'
-      );
-      return jsonResponse({ error: 'Submission service is temporarily unavailable.' }, 503, origin);
-    }
-    if (!rateLimit.success) {
-      return jsonResponse({ error: 'Too many submissions. Please try again later.' }, 429, origin);
-    }
-    if (!request.headers.get('Content-Type')?.startsWith('application/json')) {
-      return jsonResponse({ error: 'Send the note as JSON.' }, 415, origin);
-    }
-
-    const contentLength = Number(request.headers.get('Content-Length') ?? '0');
-    if (Number.isFinite(contentLength) && contentLength > MAX_REQUEST_BYTES) {
-      return jsonResponse({ error: 'The submission is too large.' }, 413, origin);
-    }
-
-    let raw: string;
-    try {
-      raw = await request.text();
-    } catch {
-      return jsonResponse({ error: 'Could not read the submission.' }, 400, origin);
-    }
-    if (new TextEncoder().encode(raw).byteLength > MAX_REQUEST_BYTES) {
-      return jsonResponse({ error: 'The submission is too large.' }, 413, origin);
-    }
-
-    let value: unknown;
-    try {
-      value = JSON.parse(raw);
-    } catch {
-      return jsonResponse({ error: 'The submission is not valid JSON.' }, 400, origin);
-    }
-    const note = parseSubmission(value);
-    if (!note) {
-      return jsonResponse({ error: 'Check the required fields and their length limits.' }, 400, origin);
-    }
-
-    try {
-      const verified = await verifyTurnstile(note.turnstileToken, ip, env);
-      if (!verified) {
-        return jsonResponse({ error: 'Verification failed. Please complete the challenge again.' }, 400, origin);
+      if (!origin) {
+        return jsonResponse({ error: 'Forbidden.' }, 403, responseOrigin);
       }
-      const pullRequest = await submitPullRequest(note, env);
-      return jsonResponse(
-        { pullRequestNumber: pullRequest.number, pullRequestUrl: pullRequest.url },
-        201,
-        origin
-      );
+
+      if (new URL(request.url).pathname !== '/') {
+        return jsonResponse({ error: 'Not found.' }, 404, responseOrigin);
+      }
+
+      if (request.method === 'OPTIONS') {
+        return new Response(null, {
+          status: 204,
+          headers: { ...corsHeaders(responseOrigin), 'Access-Control-Max-Age': '86400' },
+        });
+      }
+      if (request.method !== 'POST') {
+        return jsonResponse({ error: 'Method not allowed.' }, 405, responseOrigin);
+      }
+
+      const configurationError = validateEnvironment(env);
+      if (configurationError) {
+        console.error('Worker configuration invalid:', configurationError);
+        return jsonResponse(
+          { error: 'Submission service is not configured correctly.' },
+          500,
+          responseOrigin
+        );
+      }
+
+      const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+      let rateLimit: unknown;
+      try {
+        rateLimit = await env.SUBMISSION_LIMITER.limit({ key: ip });
+      } catch (error) {
+        console.error('Note submission rate limit failed:', errorMessage(error, env));
+        return jsonResponse(
+          { error: 'Submission service is temporarily unavailable.' },
+          503,
+          responseOrigin
+        );
+      }
+      if (!isRecord(rateLimit) || typeof rateLimit.success !== 'boolean') {
+        console.error('Note submission rate limiter returned an invalid response');
+        return jsonResponse(
+          { error: 'Submission service is temporarily unavailable.' },
+          503,
+          responseOrigin
+        );
+      }
+      if (!rateLimit.success) {
+        return jsonResponse(
+          { error: 'Too many submissions. Please try again later.' },
+          429,
+          responseOrigin
+        );
+      }
+      if (!request.headers.get('Content-Type')?.startsWith('application/json')) {
+        return jsonResponse({ error: 'Send the note as JSON.' }, 415, responseOrigin);
+      }
+
+      const contentLength = Number(request.headers.get('Content-Length') ?? '0');
+      if (Number.isFinite(contentLength) && contentLength > MAX_REQUEST_BYTES) {
+        return jsonResponse(
+          {
+            error: 'The submission is too large.',
+            fieldErrors: { body: 'Shorten the note content and try again.' },
+          },
+          413,
+          responseOrigin
+        );
+      }
+
+      let raw: string;
+      try {
+        raw = await request.text();
+      } catch {
+        return jsonResponse(
+          {
+            error: 'Could not read the submission.',
+            fieldErrors: { body: 'Could not read the note content. Please try again.' },
+          },
+          400,
+          responseOrigin
+        );
+      }
+      if (new TextEncoder().encode(raw).byteLength > MAX_REQUEST_BYTES) {
+        return jsonResponse(
+          {
+            error: 'The submission is too large.',
+            fieldErrors: { body: 'Shorten the note content and try again.' },
+          },
+          413,
+          responseOrigin
+        );
+      }
+
+      let value: unknown;
+      try {
+        value = JSON.parse(raw);
+      } catch {
+        return jsonResponse(
+          { error: 'The submission is not valid JSON.', fieldErrors: {} },
+          400,
+          responseOrigin
+        );
+      }
+      const validation = parseSubmission(value);
+      if (!validation.note) {
+        return jsonResponse(
+          {
+            error: 'Check the highlighted fields and their requirements.',
+            fieldErrors: validation.fieldErrors,
+          },
+          400,
+          responseOrigin
+        );
+      }
+
+      try {
+        const verified = await verifyTurnstile(validation.note.turnstileToken, ip, env);
+        if (!verified) {
+          return jsonResponse(
+            {
+              error: 'Verification failed. Please complete the challenge again.',
+              fieldErrors: {
+                turnstileToken: 'Verification failed. Complete the challenge again.',
+              },
+            },
+            400,
+            responseOrigin
+          );
+        }
+        const pullRequest = await submitPullRequest(validation.note, env);
+        return jsonResponse(
+          { pullRequestNumber: pullRequest.number, pullRequestUrl: pullRequest.url },
+          201,
+          responseOrigin
+        );
+      } catch (error) {
+        console.error('Note submission could not be completed:', errorMessage(error, env));
+        return jsonResponse(
+          { error: 'The review request could not be created. Please try again later.' },
+          502,
+          responseOrigin
+        );
+      }
     } catch (error) {
-      console.error(
-        'Note submission could not be completed:',
-        error instanceof Error ? error.message : 'Unknown failure'
-      );
+      console.error('Unhandled note submission failure:', errorMessage(error, env));
       return jsonResponse(
-        { error: 'The review request could not be created. Please try again later.' },
-        502,
-        origin
+        { error: 'The submission could not be completed.' },
+        500,
+        responseOrigin
       );
     }
   },

@@ -40,18 +40,12 @@ uses `rehype-sanitize` before rendering content.
    **Contents: read/write** and **Pull requests: read/write**. Set its App ID,
    installation ID, owner, repository, and base branch in
    `workers/note-submitter/wrangler.toml`.
-4. The Worker imports a PKCS#8 RSA private key. If the downloaded GitHub App
-   key is PKCS#1, convert it locally:
+4. The Worker accepts unencrypted PKCS#8 or PKCS#1 RSA private keys, including
+   quoted values and escaped or real line breaks. Store the key and Turnstile
+   secret as Worker secrets; do not commit either file:
 
    ```sh
-   openssl pkcs8 -topk8 -nocrypt -in app-private-key.pem -outform PEM -out app-private-key-pkcs8.pem
-   ```
-
-   Store the resulting key and Turnstile secret as Worker secrets; do not commit
-   either file:
-
-   ```sh
-   npx wrangler secret put GITHUB_PRIVATE_KEY --config workers/note-submitter/wrangler.toml
+   npx wrangler secret put GITHUB_APP_PRIVATE_KEY --config workers/note-submitter/wrangler.toml
    npx wrangler secret put TURNSTILE_SECRET_KEY --config workers/note-submitter/wrangler.toml
    ```
 

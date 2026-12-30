@@ -7,8 +7,8 @@ ALLOWED_ORIGINS = "https://techbyanurag.me"
 GITHUB_OWNER = "Ixcey-nous25"
 GITHUB_REPOSITORY = "techbyanurag"
 GITHUB_BASE_BRANCH = "main"
-GITHUB_APP_ID = ""
-GITHUB_INSTALLATION_ID = ""
+GITHUB_APP_ID = "6467604"
+GITHUB_INSTALLATION_ID = "199466930"
 TURNSTILE_HOSTNAME = "techbyanurag.me"
 
 [[ratelimits]]
