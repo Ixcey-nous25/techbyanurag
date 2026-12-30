@@ -4,19 +4,18 @@ import SiteHeader from '../../components/SiteHeader.astro';
 import SiteFooter from '../../components/SiteFooter.astro';
 import { getCollection } from 'astro:content';
 
-const fileNotes = (await getCollection('notes')).map((note) => ({
-  slug: note.id,
-  title: note.data.title,
-  description: note.data.description,
-  tags: note.data.tags,
-  difficulty: note.data.difficulty,
-  pubDate: note.data.pubDate,
-}));
+const fileNotes = (await getCollection('notes'))
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+  .map((note) => ({
+    slug: note.id,
+    title: note.data.title,
+    description: note.data.description,
+    tags: note.data.tags,
+    difficulty: note.data.difficulty,
+    pubDate: note.data.pubDate,
+  }));
 const submitUrl = import.meta.env.PUBLIC_NOTE_SUBMIT_URL ?? '';
 const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
-const notes = (await getCollection('notes')).sort(
-  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
-);
 
 const tone: Record<string, string> = {
   beginner: 'border-mint-500/40 text-mint-400',
@@ -33,18 +32,8 @@ const tone: Record<string, string> = {
       Study <span class="text-glow text-mint-400">notes</span>
     </h1>
     <p class="mt-3 max-w-xl text-sm text-slate-400">
-<<<<<<< HEAD
-      Structured write-ups and methodology notes. Publish straight from the editor below —
-      entries appear here the moment you save them.
-    </p>
-
-    <div id="notes-index" class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {
-        fileNotes.map((note) => (
-=======
-      Structured write-ups and methodology notes. Each entry is a content file with
-      its own metadata — ready to be served from notes.techbyanurag.me or swapped
-      to a headless CMS later without changing a single page.
+      Structured write-ups and methodology notes. Submissions open a review pull request;
+      approved notes are published by the next static-site build.
     </p>
 
     <section class="mt-10 rounded-xl border border-ink-700/80 bg-ink-900/60 p-5 sm:p-7">
@@ -150,14 +139,16 @@ const tone: Record<string, string> = {
       )}
     </section>
 
-    {notes.length === 0 ? (
-      <p class="mt-12 rounded-lg border border-dashed border-ink-600 p-8 text-center font-mono text-sm text-slate-500">
+    {fileNotes.length === 0 && (
+      <p
+        id="notes-empty"
+        class="mt-12 rounded-lg border border-dashed border-ink-600 p-8 text-center font-mono text-sm text-slate-500"
+      >
         No notes published yet.
       </p>
-    ) : (
-      <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {notes.map((note) => (
->>>>>>> cb573d7 (Add Turnstile-protected Note Creator and markdown sanitization)
+    )}
+    <div id="notes-index" class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {fileNotes.map((note) => (
           <a
             href={`/notes/${note.slug}/`}
             class="group flex flex-col rounded-xl border border-ink-700/80 bg-ink-900/60 p-5 transition duration-200 hover:-translate-y-1 hover:border-mint-500/40 hover:bg-ink-850"
@@ -180,97 +171,12 @@ const tone: Record<string, string> = {
               ))}
             </div>
           </a>
-        ))
-      }
+      ))}
     </div>
-
-    <section class="mt-20 border-t border-ink-700/40 pt-12">
-      <div class="mx-auto max-w-3xl">
-        <p class="font-mono text-xs text-mint-400">// editor — write & publish</p>
-        <h2 class="mt-2 font-display text-2xl font-600 text-slate-50">New note</h2>
-
-        <form id="note-form" class="mt-8 space-y-5">
-          <div>
-            <label for="note-title" class="block font-mono text-xs text-slate-400">Title</label>
-            <input
-              id="note-title"
-              name="title"
-              type="text"
-              required
-              maxlength="200"
-              placeholder="Understanding Kerberoasting"
-              class="mt-2 w-full rounded-lg border border-ink-600 bg-ink-900 px-4 py-2.5 text-sm text-slate-100 placeholder-slate-600 outline-none transition focus:border-mint-500/60 focus:ring-1 focus:ring-mint-500/40"
-            />
-          </div>
-
-          <div>
-            <label for="note-description" class="block font-mono text-xs text-slate-400">Summary</label>
-            <input
-              id="note-description"
-              name="description"
-              type="text"
-              required
-              maxlength="300"
-              placeholder="One line shown on the notes index"
-              class="mt-2 w-full rounded-lg border border-ink-600 bg-ink-900 px-4 py-2.5 text-sm text-slate-100 placeholder-slate-600 outline-none transition focus:border-mint-500/60 focus:ring-1 focus:ring-mint-500/40"
-            />
-          </div>
-
-          <div class="grid gap-5 sm:grid-cols-2">
-            <div>
-              <label for="note-difficulty" class="block font-mono text-xs text-slate-400">Difficulty</label>
-              <select
-                id="note-difficulty"
-                name="difficulty"
-                class="mt-2 w-full rounded-lg border border-ink-600 bg-ink-900 px-4 py-2.5 text-sm text-slate-100 outline-none transition focus:border-mint-500/60 focus:ring-1 focus:ring-mint-500/40"
-              >
-                <option value="beginner">Beginner</option>
-                <option value="intermediate" selected>Intermediate</option>
-                <option value="advanced">Advanced</option>
-              </select>
-            </div>
-            <div>
-              <label for="note-tags" class="block font-mono text-xs text-slate-400">Tags (comma-separated)</label>
-              <input
-                id="note-tags"
-                name="tags"
-                type="text"
-                placeholder="recon, web, active-directory"
-                class="mt-2 w-full rounded-lg border border-ink-600 bg-ink-900 px-4 py-2.5 text-sm text-slate-100 placeholder-slate-600 outline-none transition focus:border-mint-500/60 focus:ring-1 focus:ring-mint-500/40"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label for="note-body" class="block font-mono text-xs text-slate-400">Content (Markdown)</label>
-            <textarea
-              id="note-body"
-              name="body"
-              required
-              rows="12"
-              placeholder={'## Section heading\n\nWrite your note in Markdown...'}
-              class="mt-2 w-full rounded-lg border border-ink-600 bg-ink-900 px-4 py-3 font-mono text-sm text-slate-100 placeholder-slate-600 outline-none transition focus:border-mint-500/60 focus:ring-1 focus:ring-mint-500/40"
-            ></textarea>
-          </div>
-
-          <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <button
-              type="submit"
-              id="note-submit"
-              class="inline-flex items-center justify-center rounded-md bg-mint-500 px-5 py-2.5 font-mono text-sm font-500 text-ink-950 transition hover:bg-mint-400 hover:shadow-[0_0_24px_rgba(52,211,153,0.35)] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Publish note
-            </button>
-            <p id="note-status" class="font-mono text-xs" role="status" aria-live="polite"></p>
-          </div>
-        </form>
-      </div>
-    </section>
   </main>
   <SiteFooter />
 </BaseLayout>
 
-<<<<<<< HEAD
 <script>
   import { getSupabase } from '../../lib/supabase';
 
@@ -279,14 +185,11 @@ const tone: Record<string, string> = {
     title: string;
     description: string;
     tags: string[];
-    difficulty: string;
+    difficulty: 'beginner' | 'intermediate' | 'advanced';
     created_at: string;
   }
 
   const grid = document.getElementById('notes-index');
-  const form = document.getElementById('note-form') as HTMLFormElement | null;
-  const status = document.getElementById('note-status') as HTMLParagraphElement | null;
-  const submitBtn = document.getElementById('note-submit') as HTMLButtonElement | null;
 
   const tone: Record<string, string> = {
     beginner: 'border-mint-500/40 text-mint-400',
@@ -299,12 +202,13 @@ const tone: Record<string, string> = {
 
   const cardHtml = (note: NoteCard) => {
     const toneClass = tone[note.difficulty] ?? tone.intermediate;
-    const date = new Date(note.created_at).toISOString().slice(0, 10);
+    const isoDate = new Date(note.created_at).toISOString();
+    const date = isoDate.slice(0, 10);
     return `
       <a href="/notes/${encodeURIComponent(note.slug)}/" class="group flex flex-col rounded-xl border border-ink-700/80 bg-ink-900/60 p-5 transition duration-200 hover:-translate-y-1 hover:border-mint-500/40 hover:bg-ink-850">
         <div class="flex items-center justify-between gap-2">
           <span class="rounded-full border px-2.5 py-0.5 font-mono text-[11px] ${toneClass}">${escapeHtml(note.difficulty)}</span>
-          <time class="font-mono text-[11px] text-slate-500" datetime="${note.created_at}">${date}</time>
+          <time class="font-mono text-[11px] text-slate-500" datetime="${isoDate}">${date}</time>
         </div>
         <h2 class="mt-4 font-display text-base font-500 leading-snug text-slate-100 group-hover:text-mint-300">${escapeHtml(note.title)}</h2>
         <p class="mt-2 flex-1 text-sm text-slate-400">${escapeHtml(note.description)}</p>
@@ -330,74 +234,16 @@ const tone: Record<string, string> = {
       for (const note of data as NoteCard[]) {
         grid.querySelector(`a[href^="/notes/${encodeURIComponent(note.slug)}/"]`)?.remove();
         grid.insertAdjacentHTML('afterbegin', cardHtml(note));
+        document.getElementById('notes-empty')?.remove();
       }
     } catch (err) {
       console.warn('Could not load notes from the database:', err);
     }
   };
 
-  const slugify = (value: string) =>
-    value
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9\s-]/g, '')
-      .replace(/[\s_]+/g, '-')
-      .replace(/-+/g, '-')
-      .replace(/^-|-$/g, '');
-
-  const setStatus = (message: string, isError = false) => {
-    if (!status) return;
-    status.textContent = message;
-    status.classList.toggle('text-alert-400', isError);
-    status.classList.toggle('text-mint-400', !isError);
-  };
-
-  form?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (!submitBtn) return;
-
-    const data = new FormData(form);
-    const title = String(data.get('title') ?? '').trim();
-    const description = String(data.get('description') ?? '').trim();
-    const body = String(data.get('body') ?? '').trim();
-    const difficulty = String(data.get('difficulty') ?? 'intermediate');
-    const tags = String(data.get('tags') ?? '')
-      .split(',')
-      .map((tag) => tag.trim().toLowerCase())
-      .filter(Boolean)
-      .slice(0, 8);
-    const slug = slugify(title);
-
-    if (!slug) {
-      setStatus('Could not build a URL slug from that title — try adding a few letters.', true);
-      return;
-    }
-
-    submitBtn.disabled = true;
-    setStatus('Publishing...');
-
-    try {
-      const supabase = getSupabase();
-      const { error } = await supabase
-        .from('notes')
-        .upsert(
-          { slug, title, description, body, tags, difficulty, published: true },
-          { onConflict: 'slug' }
-        );
-
-      if (error) throw error;
-
-      setStatus('Published. Reloading...');
-      window.location.reload();
-    } catch (err) {
-      console.error(err);
-      setStatus(err instanceof Error ? err.message : 'Publishing failed — check the console for details.', true);
-      submitBtn.disabled = false;
-    }
-  });
-
   loadDbNotes();
-=======
+</script>
+
 {turnstileSiteKey && (
   <script
     is:inline
@@ -499,5 +345,4 @@ const tone: Record<string, string> = {
       if (submitButton) submitButton.disabled = false;
     }
   });
->>>>>>> cb573d7 (Add Turnstile-protected Note Creator and markdown sanitization)
 </script>
