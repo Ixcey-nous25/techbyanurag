@@ -1,17 +1,20 @@
 ---
-const pillars = [
+import Icon from './Icon.astro';
+import type { IconName } from './Icon.astro';
+
+const pillars: Array<{ icon: IconName; title: string; body: string }> = [
   {
-    icon: 'M12 2 2 7l10 5 10-5-10-5Zm-10 10 10 5 10-5M2 17l10 5 10-5',
+    icon: 'target',
     title: 'Web exploitation',
     body: 'Deep-dive analysis of modern web stacks: auth flows, business logic, deserialization, and the forgotten endpoints nobody watches.',
   },
   {
-    icon: 'M4 6h16M4 12h16M4 18h10',
+    icon: 'terminal',
     title: 'Network & infrastructure',
     body: 'From packet to perimeter: Active Directory attack paths, segmentation review, and the misconfigurations that outlive every firewall rule.',
   },
   {
-    icon: 'M12 15v2m-6 4h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2Zm10-10V7a4 4 0 0 0-8 0v4',
+    icon: 'lock',
     title: 'Adversary tradecraft',
     body: 'Recon pipelines, tooling development, and detection engineering — understanding the attacker to sharpen the defender.',
   },
@@ -27,9 +30,7 @@ const pillars = [
       {pillars.map((p) => (
         <div class="group rounded-xl border border-ink-700/80 bg-ink-900/60 p-6 transition hover:border-mint-500/40 hover:bg-ink-850">
           <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-mint-500/10 ring-1 ring-mint-500/30">
-            <svg class="h-5 w-5 text-mint-400" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d={p.icon} />
-            </svg>
+            <Icon name={p.icon} class="h-5 w-5 text-mint-400" />
           </span>
           <h3 class="mt-4 font-display text-lg font-500 text-slate-100">{p.title}</h3>
           <p class="mt-2 text-sm text-slate-400">{p.body}</p>
