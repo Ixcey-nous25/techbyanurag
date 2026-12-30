@@ -1,7 +1,8 @@
 ---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import SiteFooter from '../../components/SiteFooter.astro';
 import { getCollection } from 'astro:content';
-import { getSupabase } from '../../lib/supabase';
-import type { NoteRow } from '../lib/supabase';
 
 const fileNotes = (await getCollection('notes')).map((note) => ({
   slug: note.id,
@@ -10,45 +11,7 @@ const fileNotes = (await getCollection('notes')).map((note) => ({
   tags: note.data.tags,
   difficulty: note.data.difficulty,
   pubDate: note.data.pubDate,
-  source: 'file' as const,
 }));
-
-let dbNotes: Array<{
-  slug: string;
-  title: string;
-  description: string;
-  tags: string[];
-  difficulty: string;
-  pubDate: Date;
-  source: 'db';
-}> = [];
-
-try {
-  const supabase = getSupabase();
-  const { data, error } = await supabase
-    .from('notes')
-    .select('slug, title, description, tags, difficulty, created_at')
-    .eq('published', true)
-    .order('created_at', { ascending: false });
-
-  if (error) throw error;
-
-  dbNotes = (data as NoteRow[]).map((row) => ({
-    slug: row.slug,
-    title: row.title,
-    description: row.description,
-    tags: row.tags ?? [],
-    difficulty: row.difficulty,
-    pubDate: new Date(row.created_at),
-    source: 'db' as const,
-  }));
-} catch (err) {
-  console.error('Failed to load notes from database:', err);
-}
-
-const allNotes = [...dbNotes, ...fileNotes.map((n) => ({ ...n, source: 'file' as const }))].sort(
-  (a, b) => b.pubDate.valueOf() - a.pubDate.valueOf()
-);
 
 const tone: Record<string, string> = {
   beginner: 'border-mint-500/40 text-mint-400',
@@ -70,14 +33,10 @@ const tone: Record<string, string> = {
     </p>
 
     <div id="notes-index" class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {allNotes.length === 0 ? (
-        <p class="col-span-full rounded-lg border border-dashed border-ink-600 p-8 text-center font-mono text-sm text-slate-500">
-          No notes published yet.
-        </p>
-      ) : (
-        allNotes.map((note) => (
+      {
+        fileNotes.map((note) => (
           <a
-            href={note.source === 'db' ? `/notes/${note.slug}/` : `/notes/${note.slug}/`}
+            href={`/notes/${note.slug}/`}
             class="group flex flex-col rounded-xl border border-ink-700/80 bg-ink-900/60 p-5 transition duration-200 hover:-translate-y-1 hover:border-mint-500/40 hover:bg-ink-850"
           >
             <div class="flex items-center justify-between gap-2">
@@ -99,7 +58,7 @@ const tone: Record<string, string> = {
             </div>
           </a>
         ))
-      )}
+      }
     </div>
 
     <section class="mt-20 border-t border-ink-700/40 pt-12">
@@ -191,9 +150,67 @@ const tone: Record<string, string> = {
 <script>
   import { getSupabase } from '../../lib/supabase';
 
+  interface NoteCard {
+    slug: string;
+    title: string;
+    description: string;
+    tags: string[];
+    difficulty: string;
+    created_at: string;
+  }
+
+  const grid = document.getElementById('notes-index');
   const form = document.getElementById('note-form') as HTMLFormElement | null;
   const status = document.getElementById('note-status') as HTMLParagraphElement | null;
   const submitBtn = document.getElementById('note-submit') as HTMLButtonElement | null;
+
+  const tone: Record<string, string> = {
+    beginner: 'border-mint-500/40 text-mint-400',
+    intermediate: 'border-signal-400/40 text-signal-400',
+    advanced: 'border-alert-400/40 text-alert-400',
+  };
+
+  const escapeHtml = (value: string) =>
+    value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  const cardHtml = (note: NoteCard) => {
+    const toneClass = tone[note.difficulty] ?? tone.intermediate;
+    const date = new Date(note.created_at).toISOString().slice(0, 10);
+    return `
+      <a href="/notes/${encodeURIComponent(note.slug)}/" class="group flex flex-col rounded-xl border border-ink-700/80 bg-ink-900/60 p-5 transition duration-200 hover:-translate-y-1 hover:border-mint-500/40 hover:bg-ink-850">
+        <div class="flex items-center justify-between gap-2">
+          <span class="rounded-full border px-2.5 py-0.5 font-mono text-[11px] ${toneClass}">${escapeHtml(note.difficulty)}</span>
+          <time class="font-mono text-[11px] text-slate-500" datetime="${note.created_at}">${date}</time>
+        </div>
+        <h2 class="mt-4 font-display text-base font-500 leading-snug text-slate-100 group-hover:text-mint-300">${escapeHtml(note.title)}</h2>
+        <p class="mt-2 flex-1 text-sm text-slate-400">${escapeHtml(note.description)}</p>
+        <div class="mt-4 flex flex-wrap gap-1.5">
+          ${(note.tags ?? []).map((tag) => `<span class="rounded bg-ink-800 px-2 py-0.5 font-mono text-[10px] text-slate-400">#${escapeHtml(tag)}</span>`).join('')}
+        </div>
+      </a>`;
+  };
+
+  const loadDbNotes = async () => {
+    if (!grid) return;
+    try {
+      const supabase = getSupabase();
+      const { data, error } = await supabase
+        .from('notes')
+        .select('slug, title, description, tags, difficulty, created_at')
+        .eq('published', true)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      if (!data) return;
+
+      for (const note of data as NoteCard[]) {
+        grid.querySelector(`a[href^="/notes/${encodeURIComponent(note.slug)}/"]`)?.remove();
+        grid.insertAdjacentHTML('afterbegin', cardHtml(note));
+      }
+    } catch (err) {
+      console.warn('Could not load notes from the database:', err);
+    }
+  };
 
   const slugify = (value: string) =>
     value
@@ -254,4 +271,6 @@ const tone: Record<string, string> = {
       submitBtn.disabled = false;
     }
   });
+
+  loadDbNotes();
 </script>
