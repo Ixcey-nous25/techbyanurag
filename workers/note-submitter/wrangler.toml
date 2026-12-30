@@ -1,0 +1,17 @@
+name = "anurag-note-submitter"
+main = "index.ts"
+compatibility_date = "2026-12-30"
+
+[vars]
+ALLOWED_ORIGIN = "https://techbyanurag.me"
+GITHUB_OWNER = "Ixcey-nous25"
+GITHUB_REPOSITORY = "techbyanurag"
+GITHUB_BASE_BRANCH = "main"
+GITHUB_APP_ID = ""
+GITHUB_INSTALLATION_ID = ""
+TURNSTILE_HOSTNAME = "techbyanurag.me"
+
+[[ratelimits]]
+name = "SUBMISSION_LIMITER"
+namespace_id = "8392741"
+simple = { limit = 5, period = 60 }

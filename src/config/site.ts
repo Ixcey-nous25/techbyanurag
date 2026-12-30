@@ -4,19 +4,19 @@ export const site = {
   description:
     'Offensive security portfolio, vulnerability breakdowns, and study notes by Anurag.',
   // Production origin — update when the main domain goes live.
-  url: 'https://anuragnetwork.com',
+  url: 'https://techbyanurag.me',
   // Decoupled module map. Each entry can be deployed to its own subdomain
   // without code changes: point the DNS record and set the origin here.
   modules: {
     main: '/',
-    labs: 'https://labs.anuragnetwork.com',
-    notes: 'https://notes.anuragnetwork.com',
+    labs: 'https://labs.techbyanurag.me',
+    notes: 'https://notes.techbyanurag.me',
   },
   analytics: {
     // Privacy-focused metrics via Simple Analytics (Student Pack).
     // Create the site in the Simple Analytics dashboard, then flip enabled
     // to true — the script only loads in production builds.
     enabled: true,
-    domain: 'anuragnetwork.com',
+    domain: 'techbyanurag.me',
   },
 } as const;
