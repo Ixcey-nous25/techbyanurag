@@ -5,7 +5,7 @@ import SiteFooter from '../../components/SiteFooter.astro';
 import { getCollection } from 'astro:content';
 import { getSupabase } from '../../lib/supabase';
 import type { NoteRow } from '../../lib/supabase';
-import { marked } from 'marked';
+import { renderSafeNoteMarkdown } from '../../lib/render-note-markdown';
 
 export async function getStaticPaths() {
   const fileNotes = await getCollection('notes');
@@ -67,7 +67,7 @@ interface Props {
 
 const { note } = Astro.props;
 const { pubDate } = note.data;
-const bodyHtml = marked.parse(note.body, { async: false }) as string;
+const bodyHtml = await renderSafeNoteMarkdown(note.body);
 ---
 
 <BaseLayout title={`${note.data.title} — Anurag Network`} description={note.data.description}>
@@ -107,8 +107,7 @@ const bodyHtml = marked.parse(note.body, { async: false }) as string;
 
 <script>
   import { getSupabase } from '../../lib/supabase';
-  import { marked } from 'marked';
-  import DOMPurify from 'dompurify';
+  import { renderSafeNoteMarkdown } from '../../lib/render-note-markdown';
 
   interface DbNote {
     slug: string;
@@ -132,11 +131,11 @@ const bodyHtml = marked.parse(note.body, { async: false }) as string;
 
   // The notes table is openly writable (single-author site, no sign-in), so
   // anything read back from it is sanitized before it touches the DOM.
-  const renderDbNote = (row: DbNote) => {
+  const renderDbNote = async (row: DbNote) => {
     const toneClass = tone[row.difficulty] ?? tone.intermediate;
     const isoDate = new Date(row.created_at).toISOString();
     const safeTags = (row.tags ?? []).map((tag) => tag.replace(/[^a-z0-9-]/gi, ''));
-    const safeHtml = DOMPurify.sanitize(marked.parse(row.body, { async: false }) as string);
+    const safeHtml = await renderSafeNoteMarkdown(row.body);
 
     const title = document.getElementById('note-title');
     const description = document.getElementById('note-description');
@@ -180,7 +179,7 @@ const bodyHtml = marked.parse(note.body, { async: false }) as string;
         .maybeSingle();
 
       if (error) throw error;
-      if (data) renderDbNote(data as DbNote);
+      if (data) await renderDbNote(data as DbNote);
     } catch (err) {
       // Static content is already on the page; only log the refresh failure.
       console.warn('Could not refresh note from database:', err);

@@ -10,6 +10,7 @@ GITHUB_BASE_BRANCH = "main"
 GITHUB_APP_ID = "6467604"
 GITHUB_INSTALLATION_ID = "199466930"
 TURNSTILE_HOSTNAME = "techbyanurag.me"
+TURNSTILE_ACTION = "note_submission"
 
 [[ratelimits]]
 name = "SUBMISSION_LIMITER"

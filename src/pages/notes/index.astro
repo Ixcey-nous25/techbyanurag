@@ -53,6 +53,7 @@ const tone: Record<string, string> = {
       <form
         id="note-creator"
         data-endpoint={submitUrl}
+        autocomplete="off"
         novalidate
         class="mt-6 grid max-w-3xl gap-4"
       >
@@ -129,6 +130,7 @@ const tone: Record<string, string> = {
               id="turnstile-widget"
               class="cf-turnstile w-fit rounded-md border border-transparent p-1 aria-[invalid=true]:border-alert-400"
               data-sitekey={turnstileSiteKey}
+              data-action="note_submission"
               tabindex="-1"
               aria-label="Turnstile verification"
               aria-describedby="turnstile-error"
@@ -310,6 +312,7 @@ const tone: Record<string, string> = {
     turnstileToken: '#turnstile-widget',
   };
   let submitAttempted = false;
+  let isSubmitting = false;
 
   const fieldValue = (name: Exclude<NoteField, 'turnstileToken'>) =>
     form?.querySelector<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(
@@ -427,6 +430,7 @@ const tone: Record<string, string> = {
   form?.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!status || !form) return;
+    if (isSubmitting) return;
 
     submitAttempted = true;
     const validationErrors = validateFields();
@@ -450,6 +454,7 @@ const tone: Record<string, string> = {
       .filter(Boolean);
 
     const submitButton = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    isSubmitting = true;
     if (submitButton) submitButton.disabled = true;
     status.textContent = 'Submitting your note for review...';
 
@@ -467,12 +472,20 @@ const tone: Record<string, string> = {
         }),
       });
 
-      let result: SubmissionResponse;
+      let responseValue: unknown;
       try {
-        result = (await response.json()) as SubmissionResponse;
+        responseValue = await response.json();
       } catch {
         throw new Error('The submission response could not be read.');
       }
+      if (
+        typeof responseValue !== 'object' ||
+        responseValue === null ||
+        Array.isArray(responseValue)
+      ) {
+        throw new Error('The submission response was invalid.');
+      }
+      const result = responseValue as SubmissionResponse;
       if (!response.ok) {
         const fieldErrors = readFieldErrors(result.fieldErrors);
         if (hasErrors(fieldErrors)) {
@@ -513,6 +526,7 @@ const tone: Record<string, string> = {
         error instanceof Error ? error.message : 'The submission could not be completed.';
       window.turnstile?.reset();
     } finally {
+      isSubmitting = false;
       if (submitButton) submitButton.disabled = false;
     }
   });
