@@ -1,0 +1,39 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import SiteFooter from '../../components/SiteFooter.astro';
+import VulnCanvas from '../../components/VulnCanvas.astro';
+---
+
+<BaseLayout title="Labs — Anurag Network" description="Interactive 3D vulnerability breakdowns and research tooling.">
+  <SiteHeader />
+  <main class="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
+    <p class="font-mono text-xs text-mint-400">// labs — subdomain-ready module</p>
+    <h1 class="mt-2 font-display text-3xl font-600 text-slate-50 sm:text-4xl">
+      Vulnerability <span class="text-glow text-mint-400">breakdowns</span>
+    </h1>
+    <p class="mt-3 max-w-xl text-sm text-slate-400">
+      An interactive graph of recent findings. Drag to rotate the cluster, scroll to zoom,
+      and hover any node for its classification. This module is wired for its own subdomain
+      (labs.anuragnetwork.com) and can be pointed there without touching the main site.
+    </p>
+
+    <div class="mt-10">
+      <VulnCanvas />
+    </div>
+
+    <div class="mt-10 grid gap-4 sm:grid-cols-3">
+      {[
+        { t: 'Chain analysis', d: 'Each node maps to a write-up showing how individual flaws combine into real impact.' },
+        { t: 'Live tooling', d: 'Future builds will pipe scan output straight into this graph as it happens.' },
+        { t: 'Standalone deploy', d: 'The canvas ships as a self-contained module ready for its own subdomain.' },
+      ].map((c) => (
+        <div class="rounded-xl border border-ink-700/80 bg-ink-900/60 p-5">
+          <h2 class="font-display text-base font-500 text-slate-100">{c.t}</h2>
+          <p class="mt-2 text-sm text-slate-400">{c.d}</p>
+        </div>
+      ))}
+    </div>
+  </main>
+  <SiteFooter />
+</BaseLayout>

@@ -1,0 +1,40 @@
+---
+const pillars = [
+  {
+    icon: 'M12 2 2 7l10 5 10-5-10-5Zm-10 10 10 5 10-5M2 17l10 5 10-5',
+    title: 'Web exploitation',
+    body: 'Deep-dive analysis of modern web stacks: auth flows, business logic, deserialization, and the forgotten endpoints nobody watches.',
+  },
+  {
+    icon: 'M4 6h16M4 12h16M4 18h10',
+    title: 'Network & infrastructure',
+    body: 'From packet to perimeter: Active Directory attack paths, segmentation review, and the misconfigurations that outlive every firewall rule.',
+  },
+  {
+    icon: 'M12 15v2m-6 4h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2Zm10-10V7a4 4 0 0 0-8 0v4',
+    title: 'Adversary tradecraft',
+    body: 'Recon pipelines, tooling development, and detection engineering — understanding the attacker to sharpen the defender.',
+  },
+];
+---
+
+<section id="focus" class="scroll-mt-20 border-t border-ink-700/40 py-20 md:py-28">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6">
+    <p class="font-mono text-xs text-mint-400">// 03 — focus</p>
+    <h2 class="mt-2 font-display text-3xl font-600 text-slate-50 sm:text-4xl">Technical focus</h2>
+
+    <div class="mt-10 grid gap-4 md:grid-cols-3">
+      {pillars.map((p) => (
+        <div class="group rounded-xl border border-ink-700/80 bg-ink-900/60 p-6 transition hover:border-mint-500/40 hover:bg-ink-850">
+          <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-mint-500/10 ring-1 ring-mint-500/30">
+            <svg class="h-5 w-5 text-mint-400" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d={p.icon} />
+            </svg>
+          </span>
+          <h3 class="mt-4 font-display text-lg font-500 text-slate-100">{p.title}</h3>
+          <p class="mt-2 text-sm text-slate-400">{p.body}</p>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
