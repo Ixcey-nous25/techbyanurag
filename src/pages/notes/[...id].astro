@@ -42,10 +42,10 @@ export async function getStaticPaths() {
       }));
 
     return [...paths, ...dbPaths];
-  } catch (err) {
+  } catch {
     // Database notes are optional; the site builds fine with file notes alone
     // (e.g. missing credentials or no network during build).
-    console.warn('Skipping database notes at build time:', err instanceof Error ? err.message : err);
+    console.warn('Skipping database notes at build time.');
     return paths;
   }
 }
@@ -180,9 +180,9 @@ const bodyHtml = await renderSafeNoteMarkdown(note.body);
 
       if (error) throw error;
       if (data) await renderDbNote(data as DbNote);
-    } catch (err) {
+    } catch {
       // Static content is already on the page; only log the refresh failure.
-      console.warn('Could not refresh note from database:', err);
+      console.warn('Could not refresh note from database.');
     }
   };
 

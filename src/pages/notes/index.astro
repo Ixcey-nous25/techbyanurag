@@ -259,8 +259,8 @@ const tone: Record<string, string> = {
         grid.insertAdjacentHTML('afterbegin', cardHtml(note));
         document.getElementById('notes-empty')?.remove();
       }
-    } catch (err) {
-      console.warn('Could not load notes from the database:', err);
+    } catch {
+      console.warn('Could not load notes from the database.');
     }
   };
 
