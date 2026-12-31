@@ -2,32 +2,32 @@
 import { site } from '../config/site';
 
 const links = [
-  { href: '/#background', label: 'Background' },
-  { href: '/#victories', label: 'Victories' },
-  { href: '/#focus', label: 'Focus' },
-  { href: site.modules.labs, label: 'Labs' },
-  { href: 'https://notes.techbyanurag.me/', label: 'Notes' },
-  { href: '/architecture', label: 'Architecture' },
+  { key: 'home', href: site.modules.home, label: 'Home' },
+  { key: 'architecture', href: site.modules.architecture, label: 'Architecture' },
+  { key: 'visualizations', href: site.modules.visualizations, label: 'Visualizations' },
+  { key: 'notes', href: site.modules.notes, label: 'Notes' },
 ];
 
-const current = Astro.url.pathname.replace(/\/$/, '') || '/';
+const currentPath = Astro.url.pathname.replace(/\/+$/, '') || '/';
+const activeSection = currentPath === '/architecture' ? 'architecture' : site.activeSection;
 ---
 
-<header class="sticky top-0 z-50 border-b border-ink-700/60 bg-ink-950/80 backdrop-blur-md">
+<header class="sticky top-0 z-50 border-b border-slate-800 bg-slate-950/90 backdrop-blur-md">
   <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-    <a href="/" class="flex items-center gap-2 font-display text-lg font-600 tracking-tight text-slate-100">
-      <span class="inline-flex h-7 w-7 items-center justify-center rounded bg-mint-500/15 font-mono text-sm font-500 text-mint-400 ring-1 ring-mint-500/40 transition hover:bg-mint-500/25">&gt;_</span>
-      <span class="transition hover:text-mint-300">Anurag<span class="text-mint-400">.Network</span></span>
+    <a href={site.modules.home} class="flex items-center gap-2 font-mono text-lg font-semibold tracking-tight text-slate-100">
+      <span class="inline-flex h-7 w-7 items-center justify-center rounded bg-emerald-500/15 text-sm text-emerald-300 ring-1 ring-emerald-500/40">&gt;_</span>
+      <span>Anurag<span class="text-emerald-300">.Network</span></span>
     </a>
 
-    <nav class="hidden items-center gap-1 md:flex">
+    <nav class="hidden items-center gap-1 md:flex" aria-label="Site navigation">
       {links.map((link) => (
         <a
           href={link.href}
-          class={`rounded-md px-3 py-1.5 font-mono text-sm transition ${
-            current === link.href.replace(/\/$/, '')
-              ? 'bg-mint-500/10 text-mint-300'
-              : 'text-slate-400 hover:bg-ink-800 hover:text-slate-100'
+          aria-current={activeSection === link.key ? 'page' : undefined}
+          class={`rounded-md px-3 py-2 font-mono text-sm transition ${
+            activeSection === link.key
+              ? 'bg-emerald-500/10 text-emerald-300'
+              : 'text-slate-300 hover:bg-slate-800 hover:text-emerald-300'
           }`}
         >
           {link.label}
@@ -37,22 +37,28 @@ const current = Astro.url.pathname.replace(/\/$/, '') || '/';
 
     <button
       id="nav-toggle"
-      class="inline-flex items-center justify-center rounded-md p-2 text-slate-300 transition hover:bg-ink-800 md:hidden"
+      type="button"
+      class="inline-flex items-center justify-center rounded-md p-2 text-slate-300 transition hover:bg-slate-800 md:hidden"
       aria-label="Toggle navigation menu"
       aria-controls="nav-mobile"
       aria-expanded="false"
     >
-      <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
         <path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16" />
       </svg>
     </button>
   </div>
 
-  <nav id="nav-mobile" class="hidden border-t border-ink-700/60 px-4 pb-4 pt-2 md:hidden">
+  <nav id="nav-mobile" class="hidden border-t border-slate-800 px-4 pb-4 pt-2 md:hidden" aria-label="Mobile navigation">
     {links.map((link) => (
       <a
         href={link.href}
-        class="block rounded-md px-3 py-2 font-mono text-sm text-slate-300 transition hover:bg-ink-800 hover:text-mint-300"
+        aria-current={activeSection === link.key ? 'page' : undefined}
+        class={`block rounded-md px-3 py-2 font-mono text-sm transition ${
+          activeSection === link.key
+            ? 'bg-emerald-500/10 text-emerald-300'
+            : 'text-slate-300 hover:bg-slate-800 hover:text-emerald-300'
+        }`}
       >
         {link.label}
       </a>

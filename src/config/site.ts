@@ -8,10 +8,12 @@ export const site = {
   // Decoupled module map. Each entry can be deployed to its own subdomain
   // without code changes: point the DNS record and set the origin here.
   modules: {
-    main: '/',
-    labs: 'https://visualize.techbyanurag.me',
-    notes: 'https://notes.techbyanurag.me',
+    home: 'https://techbyanurag.me/',
+    architecture: 'https://techbyanurag.me/architecture',
+    visualizations: 'https://visualize.techbyanurag.me/',
+    notes: 'https://notes.techbyanurag.me/',
   },
+  activeSection: 'home',
   analytics: {
     // Privacy-focused metrics via Simple Analytics (Student Pack).
     // Create the site in the Simple Analytics dashboard, then flip enabled
