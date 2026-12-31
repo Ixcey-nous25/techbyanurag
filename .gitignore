@@ -2,6 +2,10 @@ node_modules/
 .env
 .env.*
 !.env.example
+.dev.vars
+.wrangler/
+tmp/
+*.tmp
 vite.config.js.timestamp-*.mjs
 vite.config.mjs.timestamp-*.mjs
 vite.config.cjs.timestamp-*.mjs

@@ -8,29 +8,35 @@ import { site } from '../config/site.ts';
 const layers = [
   {
     icon: 'shield' as const,
+    key: 'home',
     name: 'Main hub',
     host: 'techbyanurag.me',
+    href: site.modules.home,
     body: 'The orchestrator: background timeline, victories grid, and technical focus. Pure static output, no runtime dependencies.',
   },
   {
     icon: 'graph' as const,
+    key: 'visualizations',
     name: 'Visualizations module',
     host: 'visualize.techbyanurag.me',
+    href: site.modules.visualizations,
     body: 'A standalone procedural 3D simulation of browser, API, and database vulnerability flows. It ships independently and makes no external model requests.',
   },
   {
     icon: 'notes' as const,
+    key: 'notes',
     name: 'Notes CMS',
     host: 'notes.techbyanurag.me',
+    href: site.modules.notes,
     body: 'File-based publishing: markdown in, structured pages out. Built on content collections so a headless CMS can replace the loader without touching a page.',
   },
 ];
 
 const flow = [
-  { step: '01', title: 'Content', body: 'Markdown notes and dataset-driven findings enter through their own modules.' },
-  { step: '02', title: 'Build', body: 'Static generation bundles each module independently with strict typing and clean output.' },
-  { step: '03', title: 'Deploy', body: 'Every module maps to a production origin in one config file — flip DNS, ship.' },
-  { step: '04', title: 'Measure', body: 'Privacy-focused analytics observe traffic without cookies or tracking identifiers.' },
+  { step: '01', title: 'Content', body: 'Markdown notes and dataset-driven findings enter through their own modules.', destination: 'Notes CMS', href: site.modules.notes },
+  { step: '02', title: 'Build', body: 'Static generation bundles each module independently with strict typing and clean output.', destination: 'Visualizations', href: site.modules.visualizations },
+  { step: '03', title: 'Deploy', body: 'Every module maps to a production origin in one config file — flip DNS, ship.', destination: 'Main hub', href: site.modules.home },
+  { step: '04', title: 'Measure', body: 'Privacy-focused analytics observe traffic without cookies or tracking identifiers.', destination: 'Main hub', href: site.modules.home },
 ];
 ---
 
@@ -46,17 +52,31 @@ const flow = [
       its own origin and ships independently.
     </p>
 
-    <div class="mt-10 grid gap-4 md:grid-cols-3">
-      {layers.map((layer, index) => (
-        <div data-tilt-card data-reveal="up" data-reveal-order={index} class="flex flex-col rounded-xl border border-ink-700/80 bg-ink-900/60 p-6 transition hover:border-mint-500/40">
-          <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-mint-500/10 ring-1 ring-mint-500/30">
-            <Icon name={layer.icon} class="h-5 w-5 text-mint-400" />
-          </span>
-          <h2 class="mt-4 font-display text-lg font-500 text-slate-100">{layer.name}</h2>
-          <p class="mt-1 font-mono text-[11px] text-mint-400">{layer.host}</p>
-          <p class="mt-3 text-sm text-slate-400">{layer.body}</p>
-        </div>
-      ))}
+    <div data-topology class="mt-10">
+      <svg class="topology-track" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M 166 30 H 834" />
+        <path class="topology-pulse pulse-home" d="M 166 30 H 500" />
+        <path class="topology-pulse pulse-visualizations" d="M 500 30 H 834" />
+        <path class="topology-pulse pulse-notes" d="M 834 30 H 166" />
+        <circle cx="166" cy="30" r="6" />
+        <circle cx="500" cy="30" r="6" />
+        <circle cx="834" cy="30" r="6" />
+      </svg>
+      <div class="grid gap-4 md:grid-cols-3">
+        {layers.map((layer, index) => (
+          <article data-reveal="up" data-reveal-order={index} class="portal-card">
+            <a data-tilt-card data-portal={layer.key} href={layer.href} aria-label={`Open ${layer.name} at ${layer.host}`} class="portal-card-link group">
+              <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-mint-500/10 ring-1 ring-mint-500/30">
+                <Icon name={layer.icon} class="h-5 w-5 text-mint-400" />
+              </span>
+              <h2 class="mt-4 font-display text-lg font-500 text-slate-100 group-hover:text-mint-300">{layer.name}</h2>
+              <p class="mt-3 text-sm text-slate-400">{layer.body}</p>
+              <span class="portal-arrow">Open module <span aria-hidden="true">→</span></span>
+            </a>
+            <a data-portal={layer.key} href={layer.href} class="portal-domain" aria-label={`Visit ${layer.host}`}>{layer.host} <span aria-hidden="true">↗</span></a>
+          </article>
+        ))}
+      </div>
     </div>
 
     <h2 class="mt-20 font-display text-2xl font-600 text-slate-50">Delivery flow</h2>
@@ -66,6 +86,7 @@ const flow = [
           <span class="font-mono text-xs text-mint-400">{f.step}</span>
           <h3 class="mt-2 font-display text-base font-500 text-slate-100">{f.title}</h3>
           <p class="mt-2 text-sm text-slate-400">{f.body}</p>
+          <a href={f.href} class="flow-portal">Explore {f.destination} <span aria-hidden="true">→</span></a>
         </li>
       ))}
     </ol>
