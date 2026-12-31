@@ -47,8 +47,8 @@ const flow = [
     </p>
 
     <div class="mt-10 grid gap-4 md:grid-cols-3">
-      {layers.map((layer) => (
-        <div class="flex flex-col rounded-xl border border-ink-700/80 bg-ink-900/60 p-6 transition hover:border-mint-500/40">
+      {layers.map((layer, index) => (
+        <div data-tilt-card data-reveal="up" data-reveal-order={index} class="flex flex-col rounded-xl border border-ink-700/80 bg-ink-900/60 p-6 transition hover:border-mint-500/40">
           <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-mint-500/10 ring-1 ring-mint-500/30">
             <Icon name={layer.icon} class="h-5 w-5 text-mint-400" />
           </span>
@@ -61,8 +61,8 @@ const flow = [
 
     <h2 class="mt-20 font-display text-2xl font-600 text-slate-50">Delivery flow</h2>
     <ol class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      {flow.map((f) => (
-        <li class="relative rounded-xl border border-ink-700/80 bg-ink-900/60 p-5">
+      {flow.map((f, index) => (
+        <li data-tilt-card data-reveal="up" data-reveal-order={index} class="relative rounded-xl border border-ink-700/80 bg-ink-900/60 p-5">
           <span class="font-mono text-xs text-mint-400">{f.step}</span>
           <h3 class="mt-2 font-display text-base font-500 text-slate-100">{f.title}</h3>
           <p class="mt-2 text-sm text-slate-400">{f.body}</p>
@@ -70,7 +70,7 @@ const flow = [
       ))}
     </ol>
 
-    <div class="mt-12 rounded-xl border border-ink-700/80 bg-ink-900/60 p-6">
+    <div data-reveal="up" class="mt-12 rounded-xl border border-ink-700/80 bg-ink-900/60 p-6">
       <h2 class="font-display text-lg font-500 text-slate-100">Analytics posture</h2>
       <p class="mt-2 text-sm text-slate-400">
         Metrics run through {site.analytics.enabled ? 'Simple Analytics' : 'no provider yet'} —

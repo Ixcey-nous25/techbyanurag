@@ -24,7 +24,7 @@ const activeSection = currentPath === '/architecture' ? 'architecture' : site.ac
         <a
           href={link.href}
           aria-current={activeSection === link.key ? 'page' : undefined}
-          class={`rounded-md px-3 py-2 font-mono text-sm transition ${
+          class={`site-nav-link rounded-md px-3 py-2 font-mono text-sm transition ${
             activeSection === link.key
               ? 'bg-emerald-500/10 text-emerald-300'
               : 'text-slate-300 hover:bg-slate-800 hover:text-emerald-300'
@@ -38,7 +38,7 @@ const activeSection = currentPath === '/architecture' ? 'architecture' : site.ac
     <button
       id="nav-toggle"
       type="button"
-      class="inline-flex items-center justify-center rounded-md p-2 text-slate-300 transition hover:bg-slate-800 md:hidden"
+      class="motion-button inline-flex items-center justify-center rounded-md p-2 text-slate-300 transition hover:bg-slate-800 md:hidden"
       aria-label="Toggle navigation menu"
       aria-controls="nav-mobile"
       aria-expanded="false"
@@ -54,7 +54,7 @@ const activeSection = currentPath === '/architecture' ? 'architecture' : site.ac
       <a
         href={link.href}
         aria-current={activeSection === link.key ? 'page' : undefined}
-        class={`block rounded-md px-3 py-2 font-mono text-sm transition ${
+        class={`site-nav-link block rounded-md px-3 py-2 font-mono text-sm transition ${
           activeSection === link.key
             ? 'bg-emerald-500/10 text-emerald-300'
             : 'text-slate-300 hover:bg-slate-800 hover:text-emerald-300'

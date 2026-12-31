@@ -29,8 +29,8 @@ const timeline = [
     <h2 class="mt-2 font-display text-3xl font-600 text-slate-50 sm:text-4xl">The path so far</h2>
 
     <ol class="mt-12 space-y-0 border-l border-ink-600">
-      {timeline.map((item) => (
-        <li class="group relative pl-8 pb-12 last:pb-0">
+      {timeline.map((item, index) => (
+        <li data-reveal="up" data-reveal-order={index} class="group relative pl-8 pb-12 last:pb-0">
           <span class="absolute -left-[7px] top-1 h-3.5 w-3.5 rounded-full border-2 border-mint-500 bg-ink-950 transition group-hover:bg-mint-500 group-hover:shadow-[0_0_12px_rgba(52,211,153,0.6)]"></span>
           <p class="font-mono text-xs text-mint-400">{item.year}</p>
           <h3 class="mt-1 font-display text-lg font-500 text-slate-100">{item.title}</h3>

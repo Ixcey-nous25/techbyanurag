@@ -27,8 +27,8 @@ const pillars: Array<{ icon: IconName; title: string; body: string }> = [
     <h2 class="mt-2 font-display text-3xl font-600 text-slate-50 sm:text-4xl">Technical focus</h2>
 
     <div class="mt-10 grid gap-4 md:grid-cols-3">
-      {pillars.map((p) => (
-        <div class="group rounded-xl border border-ink-700/80 bg-ink-900/60 p-6 transition hover:border-mint-500/40 hover:bg-ink-850">
+      {pillars.map((p, index) => (
+        <div data-tilt-card data-reveal="up" data-reveal-order={index} class="group rounded-xl border border-ink-700/80 bg-ink-900/60 p-6 transition hover:border-mint-500/40 hover:bg-ink-850">
           <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-mint-500/10 ring-1 ring-mint-500/30">
             <Icon name={p.icon} class="h-5 w-5 text-mint-400" />
           </span>
