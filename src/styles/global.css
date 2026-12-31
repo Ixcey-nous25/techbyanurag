@@ -296,3 +296,121 @@ body {
     transform: none !important;
   }
 }
+
+html::before,
+html::after {
+  position: fixed;
+  z-index: 2147483647;
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+}
+
+html::before {
+  inset: -100% 0;
+  background: linear-gradient(
+    to bottom,
+    transparent 48%,
+    rgba(52, 211, 153, 0.02) 49%,
+    rgba(110, 231, 183, 0.2) 50%,
+    rgba(52, 211, 153, 0.035) 51%,
+    transparent 52%
+  );
+  transform: translate3d(0, -100%, 0);
+}
+
+html::after {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, #10b981, #67e8f9, #10b981);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+html[data-page-transition="departing"]::before {
+  opacity: 1;
+  transform: translate3d(0, 100%, 0);
+  transition: opacity 140ms ease, transform 210ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+html[data-page-transition="departing"]::after {
+  opacity: 1;
+  transform: scaleX(1);
+  transition: opacity 120ms ease, transform 210ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+html[data-page-transition="departing"] body {
+  opacity: 0.78;
+  transform: scale(0.99);
+  transform-origin: center;
+  transition: opacity 210ms ease, transform 210ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+html[data-page-transition="arriving"]::before {
+  animation: page-transition-scan 250ms ease-out both;
+}
+
+html[data-page-transition="arriving"]::after {
+  animation: page-transition-progress 250ms ease-out both;
+}
+
+html[data-page-transition="arriving"] body {
+  animation: page-transition-arrive 250ms ease-out both;
+}
+
+@keyframes page-transition-scan {
+  from {
+    opacity: 0.65;
+    transform: translate3d(0, 100%, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, -100%, 0);
+  }
+}
+
+@keyframes page-transition-progress {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.05);
+  }
+  25% {
+    opacity: 1;
+    transform: scaleX(0.75);
+  }
+  75% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes page-transition-arrive {
+  from {
+    opacity: 0.78;
+    transform: scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-page-transition]::before,
+  html[data-page-transition]::after {
+    display: none;
+  }
+
+  html[data-page-transition] body {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
