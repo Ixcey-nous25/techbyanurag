@@ -1,0 +1,117 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import { site } from '../config/site.ts';
+
+const submitUrl = import.meta.env.PUBLIC_CONTACT_SUBMIT_URL ?? '';
+const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
+const email = site.contact.email.trim();
+const profiles = site.contact.profiles.filter((profile) => {
+  try {
+    return new URL(profile.href).protocol === 'https:' && profile.label.trim().length > 0;
+  } catch {
+    return false;
+  }
+});
+---
+
+<BaseLayout title="Contact — Anurag Network" description="Contact Anurag about security research, portfolio work, and collaboration.">
+  <SiteHeader transition:persist="site-navigation" />
+  <main class="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
+    <p class="font-mono text-xs text-mint-400">// contact — secure message intake</p>
+    <h1 class="mt-2 font-display text-3xl font-600 text-slate-50 sm:text-4xl">
+      Start a <span class="text-glow text-mint-400">conversation</span>
+    </h1>
+    <p class="mt-3 max-w-2xl text-sm leading-relaxed text-slate-400">
+      Send a note about security research, portfolio work, or a collaboration. Messages are
+      verified and stored privately for review; do not include passwords, secrets, or client data.
+    </p>
+
+    <div class="mt-10 grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(16rem,.65fr)]">
+      <section class="glass-card rounded-xl border border-ink-700/80 p-5 sm:p-7" aria-labelledby="contact-form-title">
+        <h2 id="contact-form-title" class="font-display text-xl font-600 text-slate-100">Send a message</h2>
+        <form
+          id="contact-form"
+          data-endpoint={submitUrl}
+          novalidate
+          class="mt-6 grid max-w-3xl gap-4"
+        >
+          <label class="grid gap-1.5 font-mono text-xs text-slate-300">
+            Name
+            <input name="name" required minlength="2" maxlength="80" autocomplete="name" aria-describedby="name-error" class="rounded-md border border-ink-600 bg-ink-950 px-3 py-2 font-body text-sm text-slate-100 outline-none focus:border-mint-500 aria-[invalid=true]:border-alert-400" />
+            <span id="name-error" data-field-error="name" hidden class="font-body text-xs text-alert-400"></span>
+          </label>
+
+          <label class="grid gap-1.5 font-mono text-xs text-slate-300">
+            Email
+            <input name="email" type="email" required maxlength="254" autocomplete="email" aria-describedby="email-error" class="rounded-md border border-ink-600 bg-ink-950 px-3 py-2 font-body text-sm text-slate-100 outline-none focus:border-mint-500 aria-[invalid=true]:border-alert-400" />
+            <span id="email-error" data-field-error="email" hidden class="font-body text-xs text-alert-400"></span>
+          </label>
+
+          <label class="grid gap-1.5 font-mono text-xs text-slate-300">
+            Subject
+            <input name="subject" required minlength="3" maxlength="120" aria-describedby="subject-error" class="rounded-md border border-ink-600 bg-ink-950 px-3 py-2 font-body text-sm text-slate-100 outline-none focus:border-mint-500 aria-[invalid=true]:border-alert-400" />
+            <span id="subject-error" data-field-error="subject" hidden class="font-body text-xs text-alert-400"></span>
+          </label>
+
+          <label class="grid gap-1.5 font-mono text-xs text-slate-300">
+            Message
+            <textarea name="message" required minlength="20" maxlength="4000" rows="7" aria-describedby="message-error" class="rounded-md border border-ink-600 bg-ink-950 px-3 py-2 font-body text-sm text-slate-100 outline-none focus:border-mint-500 aria-[invalid=true]:border-alert-400"></textarea>
+            <span id="message-error" data-field-error="message" hidden class="font-body text-xs text-alert-400"></span>
+          </label>
+
+          <div class="sr-only" aria-hidden="true">
+            <label for="contact-company">Company</label>
+            <input id="contact-company" name="company" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <div class="grid gap-1.5">
+            {turnstileSiteKey ? (
+              <div
+                id="contact-turnstile"
+                class="cf-turnstile w-fit rounded-md border border-transparent p-1 aria-[invalid=true]:border-alert-400"
+                data-sitekey={turnstileSiteKey}
+                data-action="contact"
+                tabindex="-1"
+                aria-label="Turnstile verification"
+                aria-describedby="turnstile-error"
+              ></div>
+            ) : (
+              <p class="text-sm text-warn-400">Contact submissions are temporarily unavailable while verification is configured.</p>
+            )}
+            <span id="turnstile-error" data-field-error="turnstileToken" hidden class="font-body text-xs text-alert-400"></span>
+          </div>
+
+          <button type="submit" disabled={!submitUrl || !turnstileSiteKey} class="liquid-cta w-fit rounded-md px-4 py-2 font-mono text-sm font-500 text-white transition disabled:cursor-not-allowed disabled:opacity-50">
+            Send message
+          </button>
+          {!submitUrl && <p class="text-xs text-warn-400">Contact intake is not configured for this deployment.</p>}
+          <p id="contact-form-status" role="status" aria-live="polite" class="min-h-5 text-sm text-slate-300"></p>
+        </form>
+      </section>
+
+      <aside class="glass-card h-fit rounded-xl border border-ink-700/80 p-5 sm:p-6">
+        <h2 class="font-display text-lg font-500 text-slate-100">Other channels</h2>
+        <div class="mt-4 grid gap-3 text-sm text-slate-400">
+          {email && <a class="w-fit text-mint-300 underline underline-offset-4" href={`mailto:${email}`}>{email}</a>}
+          {profiles.map((profile) => (
+            <a class="w-fit text-mint-300 underline underline-offset-4" href={profile.href} target="_blank" rel="noopener noreferrer">
+              {profile.label}
+            </a>
+          ))}
+          {!email && profiles.length === 0 && <p>No public email or profile links are configured.</p>}
+        </div>
+        <p class="mt-6 border-t border-ink-700 pt-4 text-xs leading-relaxed text-slate-500">
+          Contact messages are not published. Verification and rate limits protect this intake from
+          automated abuse.
+        </p>
+      </aside>
+    </div>
+  </main>
+  <SiteFooter />
+</BaseLayout>
+
+{turnstileSiteKey && (
+  <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+)}

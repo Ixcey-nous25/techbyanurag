@@ -8,6 +8,8 @@
     'notes.techbyanurag.me',
   ]);
   const root = document.documentElement;
+  if (root.dataset.pageTransitionsReady === 'true') return;
+  root.dataset.pageTransitionsReady = 'true';
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   function clearTransition() {
@@ -68,14 +70,7 @@
     const approvedSite = destination.protocol === 'https:' &&
       destination.port === '' &&
       siteHosts.has(destination.hostname);
-    if (!sameOrigin && !approvedSite) return;
-    if (
-      sameOrigin &&
-      destination.pathname === window.location.pathname &&
-      destination.search === window.location.search
-    ) {
-      return;
-    }
+    if (sameOrigin || !approvedSite) return;
     if (destination.searchParams.has(TRANSITION_PARAM)) return;
 
     event.preventDefault();

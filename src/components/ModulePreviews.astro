@@ -40,14 +40,14 @@ const previews = [
       Interactive visualizations and field notes are published on their dedicated sites.
     </p>
 
-    <div class="mt-10 grid gap-4 md:grid-cols-2">
+    <div class="mt-10 grid gap-4 md:grid-cols-5">
       {previews.map((preview, index) => (
         <a
           data-tilt-card
           data-reveal="up"
           data-reveal-order={index}
           href={preview.href}
-          class="group rounded-xl border border-ink-700/80 bg-ink-900/60 p-5 transition hover:-translate-y-1 hover:border-mint-500/40 hover:bg-ink-850 sm:p-6"
+          class={`group rounded-xl border border-ink-700/80 bg-ink-900/60 p-5 transition hover:-translate-y-1 hover:border-mint-500/40 hover:bg-ink-850 sm:p-6 ${index === 0 ? 'md:col-span-3' : 'md:col-span-2'}`}
         >
           <article>
             <div class="flex flex-wrap items-center justify-between gap-2">

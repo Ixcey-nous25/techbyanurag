@@ -25,10 +25,9 @@ jobs:
         run: npm ci
       - name: Build Astro site
         env:
-          PUBLIC_NOTE_SUBMIT_URL: ${{ vars.PUBLIC_NOTE_SUBMIT_URL }}
+          PUBLIC_ASK_NOTES_URL: ${{ vars.PUBLIC_ASK_NOTES_URL }}
+          PUBLIC_CONTACT_SUBMIT_URL: ${{ vars.PUBLIC_CONTACT_SUBMIT_URL }}
           PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.PUBLIC_TURNSTILE_SITE_KEY }}
-          PUBLIC_SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL }}
-          PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY }}
         run: npm run build
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

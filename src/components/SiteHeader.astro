@@ -1,76 +1,87 @@
 ---
 import { site } from '../config/site';
 
+const notesIndexEndpoint = import.meta.env.PUBLIC_ASK_NOTES_URL ?? '';
 const links = [
   { key: 'home', href: site.modules.home, label: 'Home' },
   { key: 'architecture', href: site.modules.architecture, label: 'Architecture' },
   { key: 'visualizations', href: site.modules.visualizations, label: 'Visualizations' },
   { key: 'notes', href: site.modules.notes, label: 'Notes' },
+  { key: 'contact', href: site.modules.contact, label: 'Contact' },
 ];
 
 const currentPath = Astro.url.pathname.replace(/\/+$/, '') || '/';
-const activeSection = currentPath === '/architecture' ? 'architecture' : site.activeSection;
+const activeSection =
+  currentPath === '/architecture' ? 'architecture' :
+    currentPath === '/contact' ? 'contact' : site.activeSection;
 ---
 
-<header class="sticky top-0 z-50 border-b border-slate-800 bg-slate-950/90 backdrop-blur-md">
-  <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-    <a href={site.modules.home} class="flex items-center gap-2 font-mono text-lg font-semibold tracking-tight text-slate-100">
-      <span class="inline-flex h-7 w-7 items-center justify-center rounded bg-emerald-500/15 text-sm text-emerald-300 ring-1 ring-emerald-500/40">&gt;_</span>
-      <span>Anurag<span class="text-emerald-300">.Network</span></span>
-    </a>
-
-    <nav class="hidden items-center gap-1 md:flex" aria-label="Site navigation">
-      {links.map((link) => (
-        <a
-          href={link.href}
-          aria-current={activeSection === link.key ? 'page' : undefined}
-          class={`site-nav-link rounded-md px-3 py-2 font-mono text-sm transition ${
-            activeSection === link.key
-              ? 'bg-emerald-500/10 text-emerald-300'
-              : 'text-slate-300 hover:bg-slate-800 hover:text-emerald-300'
-          }`}
-        >
-          {link.label}
-        </a>
-      ))}
-    </nav>
-
-    <button
-      id="nav-toggle"
-      type="button"
-      class="motion-button inline-flex items-center justify-center rounded-md p-2 text-slate-300 transition hover:bg-slate-800 md:hidden"
-      aria-label="Toggle navigation menu"
-      aria-controls="nav-mobile"
-      aria-expanded="false"
-    >
-      <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-        <path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16" />
-      </svg>
-    </button>
-  </div>
-
-  <nav id="nav-mobile" class="hidden border-t border-slate-800 px-4 pb-4 pt-2 md:hidden" aria-label="Mobile navigation">
+<header data-dynamic-island data-open="false" data-active-key={site.activeSection} data-notes-index-endpoint={notesIndexEndpoint} class="dynamic-island" aria-label="Anurag Network navigation">
+  <a class="island-brand" href={site.modules.home} aria-label="Anurag.Network home">
+    <span class="island-mark" aria-hidden="true">&gt;_</span>
+    <span>Anurag<span class="text-cyan-300">.Network</span></span>
+  </a>
+  <nav id="primary-navigation" class="island-links" data-island-links data-active-index="0" aria-label="Primary navigation">
     {links.map((link) => (
       <a
+        class="island-link"
+        data-nav-key={link.key}
         href={link.href}
         aria-current={activeSection === link.key ? 'page' : undefined}
-        class={`site-nav-link block rounded-md px-3 py-2 font-mono text-sm transition ${
-          activeSection === link.key
-            ? 'bg-emerald-500/10 text-emerald-300'
-            : 'text-slate-300 hover:bg-slate-800 hover:text-emerald-300'
-        }`}
       >
         {link.label}
       </a>
     ))}
   </nav>
+  <span class="island-live" aria-label="Systems online">
+    <span class="island-live-dot" aria-hidden="true"></span> Systems online
+  </span>
+  <button
+    type="button"
+    class="island-action"
+    data-palette-open
+    aria-label="Open command palette"
+    aria-keyshortcuts="Control+K Meta+K"
+  >
+    <span aria-hidden="true">⌘K</span>
+  </button>
+  <button
+    type="button"
+    class="island-action island-toggle"
+    data-island-toggle
+    aria-controls="primary-navigation"
+    aria-expanded="false"
+    aria-label="Open navigation menu"
+  >
+    <span aria-hidden="true">☰</span>
+  </button>
 </header>
 
-<button
-  id="nav-backdrop"
-  type="button"
-  class="fixed inset-0 z-40 hidden bg-black/50 md:hidden"
-  aria-label="Close navigation menu"
-></button>
+<dialog data-command-palette transition:persist="command-palette" aria-labelledby="command-title">
+  <div class="command-shell">
+    <div class="command-heading">
+      <p id="command-title">Quick Portal</p>
+      <button type="button" class="island-action" data-palette-close aria-label="Close command palette">ESC</button>
+    </div>
+    <label class="sr-only" for="command-query">Search routes, notes, or scenarios</label>
+    <input
+      id="command-query"
+      class="command-query"
+      data-command-query
+      type="search"
+      autocomplete="off"
+      placeholder="Search pages, notes, scenarios…"
+      aria-controls="command-results"
+      aria-autocomplete="list"
+      role="combobox"
+      aria-haspopup="listbox"
+      aria-expanded="false"
+    />
+    <p class="command-status" data-command-status role="status" aria-live="polite">
+      Type to filter portals · ↑ ↓ navigate · Enter open
+    </p>
+    <ul id="command-results" class="command-results" data-command-results role="listbox" aria-label="Quick portal results"></ul>
+  </div>
+</dialog>
 
 <script defer src="/scripts/mobile-navigation.js"></script>

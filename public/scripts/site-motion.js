@@ -1,17 +1,27 @@
 (() => {
   const root = document.documentElement;
+  if (root.dataset.siteMotionReady === 'true') return;
+  root.dataset.siteMotionReady = 'true';
+
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
-  const revealTargets = Array.from(document.querySelectorAll('[data-reveal]'));
+  const pendingUpdates = new Map();
   let revealObserver;
+  let animationFrame;
 
   const revealAll = () => {
-    revealTargets.forEach((element) => element.classList.add('is-visible'));
+    document.querySelectorAll('[data-reveal]').forEach((element) => element.classList.add('is-visible'));
   };
 
-  if (reducedMotion.matches || revealTargets.length === 0) {
-    revealAll();
-  } else if ('IntersectionObserver' in window) {
+  const initializeReveals = () => {
+    revealObserver?.disconnect();
+    const targets = document.querySelectorAll('[data-reveal]');
+    if (reducedMotion.matches || !('IntersectionObserver' in window)) {
+      root.classList.remove('site-motion-ready');
+      revealAll();
+      return;
+    }
+
     root.classList.add('site-motion-ready');
     revealObserver = new IntersectionObserver((entries, observer) => {
       entries.forEach((entry) => {
@@ -20,92 +30,81 @@
         observer.unobserve(entry.target);
       });
     }, { rootMargin: '0px 0px -32px 0px', threshold: 0.08 });
+    targets.forEach((element) => {
+      if (!element.classList.contains('is-visible')) revealObserver.observe(element);
+    });
+  };
 
-    revealTargets.forEach((element) => revealObserver.observe(element));
-  } else {
-    revealAll();
-  }
+  const pointerState = (element, x, y) => {
+    const bounds = element.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return null;
+    const horizontal = (x - bounds.left) / bounds.width;
+    const vertical = (y - bounds.top) / bounds.height;
+    const column = horizontal < 0.34 ? 'left' : horizontal > 0.66 ? 'right' : 'center';
+    const row = vertical < 0.34 ? 'top' : vertical > 0.66 ? 'bottom' : 'middle';
+    return { row, column };
+  };
 
-  if (reducedMotion.addEventListener) {
-    reducedMotion.addEventListener('change', (event) => {
-      if (!event.matches) return;
-      root.classList.remove('site-motion-ready');
-      revealObserver?.disconnect();
-      revealAll();
-      document.querySelectorAll('[data-tilt-state]').forEach((element) => {
-        element.removeAttribute('data-tilt-state');
-      });
+  const flushPointerUpdates = () => {
+    animationFrame = undefined;
+    for (const [element, position] of pendingUpdates) {
+      pendingUpdates.delete(element);
+      if (!element.isConnected) continue;
+      const state = pointerState(element, position.x, position.y);
+      if (!state) continue;
+
+      if (element.matches('[data-hero-scene]')) {
+        element.dataset.parallaxX = state.column;
+        element.dataset.parallaxY = state.row;
+      } else {
+        element.dataset.tiltState = `${state.row}-${state.column}`;
+        element.dataset.pointerZone = `${state.row}-${state.column}`;
+        if (element.hasAttribute('data-magnetic')) element.dataset.magneticActive = 'true';
+      }
+    }
+  };
+
+  document.addEventListener('pointermove', (event) => {
+    if (reducedMotion.matches || !finePointer.matches || event.pointerType === 'touch') return;
+    const target = event.target instanceof Element
+      ? event.target.closest('[data-hero-scene], .glass-card, [data-tilt-card], [data-magnetic]')
+      : null;
+    if (!(target instanceof HTMLElement)) return;
+    pendingUpdates.set(target, { x: event.clientX, y: event.clientY });
+    if (animationFrame === undefined) animationFrame = window.requestAnimationFrame(flushPointerUpdates);
+  }, { passive: true });
+
+  document.addEventListener('pointerout', (event) => {
+    if (!(event.target instanceof HTMLElement)) return;
+    const target = event.target.closest('[data-hero-scene], .glass-card, [data-tilt-card], [data-magnetic]');
+    if (!target || (event.relatedTarget instanceof Node && target.contains(event.relatedTarget))) return;
+    target.removeAttribute('data-tilt-state');
+    target.removeAttribute('data-pointer-zone');
+    target.removeAttribute('data-magnetic-active');
+    if (target.matches('[data-hero-scene]')) {
+      target.dataset.parallaxX = 'center';
+      target.dataset.parallaxY = 'middle';
+    }
+  }, { passive: true });
+
+  document.addEventListener('astro:page-load', initializeReveals);
+  reducedMotion.addEventListener?.('change', () => {
+    if (reducedMotion.matches) {
+      if (animationFrame !== undefined) window.cancelAnimationFrame(animationFrame);
+      animationFrame = undefined;
+      pendingUpdates.clear();
+      document.querySelectorAll('[data-tilt-state], [data-pointer-zone], [data-magnetic-active]')
+        .forEach((element) => {
+          element.removeAttribute('data-tilt-state');
+          element.removeAttribute('data-pointer-zone');
+          element.removeAttribute('data-magnetic-active');
+        });
       document.querySelectorAll('[data-hero-scene]').forEach((element) => {
         element.dataset.parallaxX = 'center';
         element.dataset.parallaxY = 'middle';
       });
-    });
-  }
-
-  if (reducedMotion.matches || !finePointer.matches) return;
-
-  const pendingUpdates = new Map();
-  let animationFrame;
-
-  function getPointerState(element, clientX, clientY) {
-    const bounds = element.getBoundingClientRect();
-    if (bounds.width <= 0 || bounds.height <= 0) return null;
-
-    const horizontal = (clientX - bounds.left) / bounds.width;
-    const vertical = (clientY - bounds.top) / bounds.height;
-    const x = horizontal < 0.34 ? 'left' : horizontal > 0.66 ? 'right' : 'center';
-    const y = vertical < 0.34 ? 'top' : vertical > 0.66 ? 'bottom' : 'middle';
-    return `${y}-${x}`;
-  }
-
-  function flushPointerUpdates() {
-    animationFrame = undefined;
-
-    for (const [element, update] of pendingUpdates) {
-      pendingUpdates.delete(element);
-      if (!element.isConnected) continue;
-
-      const state = getPointerState(element, update.clientX, update.clientY);
-      if (!state) continue;
-
-      if (update.kind === 'tilt') {
-        element.dataset.tiltState = state;
-      } else {
-        const [vertical, horizontal] = state.split('-');
-        element.dataset.parallaxX = horizontal;
-        element.dataset.parallaxY = vertical;
-      }
     }
-  }
-
-  function trackPointer(element, kind) {
-    element.addEventListener('pointermove', (event) => {
-      if (event.pointerType === 'touch') return;
-      pendingUpdates.set(element, {
-        clientX: event.clientX,
-        clientY: event.clientY,
-        kind,
-      });
-      if (animationFrame === undefined) {
-        animationFrame = window.requestAnimationFrame(flushPointerUpdates);
-      }
-    }, { passive: true });
-
-    element.addEventListener('pointerleave', () => {
-      pendingUpdates.delete(element);
-      if (kind === 'tilt') {
-        element.removeAttribute('data-tilt-state');
-      } else {
-        element.dataset.parallaxX = 'center';
-        element.dataset.parallaxY = 'middle';
-      }
-    }, { passive: true });
-  }
-
-  document.querySelectorAll('[data-tilt-card]').forEach((element) => {
-    trackPointer(element, 'tilt');
+    initializeReveals();
   });
-  document.querySelectorAll('[data-hero-scene]').forEach((element) => {
-    trackPointer(element, 'parallax');
-  });
+  initializeReveals();
 })();
