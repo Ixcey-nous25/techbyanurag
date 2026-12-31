@@ -1,4 +1,6 @@
 ---
+import { site } from '../config/site';
+
 const year = new Date().getFullYear();
 ---
 
@@ -8,8 +10,8 @@ const year = new Date().getFullYear();
       &copy; {year} Anurag Network — built for the offense, defended by design.
     </p>
     <div class="flex items-center gap-4 font-mono text-xs">
-      <a href="/labs" class="text-slate-400 transition hover:text-mint-300">Labs</a>
-      <a href="/notes" class="text-slate-400 transition hover:text-mint-300">Notes</a>
+      <a href={site.modules.labs} class="text-slate-400 transition hover:text-mint-300">Labs</a>
+      <a href="https://notes.techbyanurag.me/" class="text-slate-400 transition hover:text-mint-300">Notes</a>
       <span class="inline-flex items-center gap-1.5 text-slate-500">
         <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-mint-400"></span>
         systems nominal

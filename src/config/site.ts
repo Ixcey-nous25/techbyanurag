@@ -9,7 +9,7 @@ export const site = {
   // without code changes: point the DNS record and set the origin here.
   modules: {
     main: '/',
-    labs: 'https://labs.techbyanurag.me',
+    labs: 'https://visualize.techbyanurag.me',
     notes: 'https://notes.techbyanurag.me',
   },
   analytics: {

@@ -1,4 +1,5 @@
 ---
+import { site } from '../config/site';
 ---
 
 <section class="relative overflow-hidden">
@@ -26,7 +27,7 @@
         View victories
       </a>
       <a
-        href="/labs"
+        href={site.modules.labs}
         class="inline-flex items-center justify-center rounded-md border border-ink-600 px-5 py-2.5 font-mono text-sm text-slate-300 transition hover:border-mint-500/50 hover:text-mint-300"
       >
         Explore the labs

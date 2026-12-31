@@ -1,10 +1,12 @@
 ---
+import { site } from '../config/site';
+
 const links = [
   { href: '/#background', label: 'Background' },
   { href: '/#victories', label: 'Victories' },
   { href: '/#focus', label: 'Focus' },
-  { href: '/labs', label: 'Labs' },
-  { href: '/notes', label: 'Notes' },
+  { href: site.modules.labs, label: 'Labs' },
+  { href: 'https://notes.techbyanurag.me/', label: 'Notes' },
   { href: '/architecture', label: 'Architecture' },
 ];
 
