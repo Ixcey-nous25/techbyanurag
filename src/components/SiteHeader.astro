@@ -39,6 +39,7 @@ const current = Astro.url.pathname.replace(/\/$/, '') || '/';
       id="nav-toggle"
       class="inline-flex items-center justify-center rounded-md p-2 text-slate-300 transition hover:bg-ink-800 md:hidden"
       aria-label="Toggle navigation menu"
+      aria-controls="nav-mobile"
       aria-expanded="false"
     >
       <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -59,11 +60,11 @@ const current = Astro.url.pathname.replace(/\/$/, '') || '/';
   </nav>
 </header>
 
-<script>
-  const toggle = document.getElementById('nav-toggle');
-  const menu = document.getElementById('nav-mobile');
-  toggle?.addEventListener('click', () => {
-    const open = menu?.classList.toggle('hidden') === false;
-    toggle.setAttribute('aria-expanded', String(open));
-  });
-</script>
+<button
+  id="nav-backdrop"
+  type="button"
+  class="fixed inset-0 z-40 hidden bg-black/50 md:hidden"
+  aria-label="Close navigation menu"
+></button>
+
+<script defer src="/scripts/mobile-navigation.js"></script>
