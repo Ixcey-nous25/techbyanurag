@@ -47,8 +47,8 @@
   let noteLoad;
   let noteLoadMessage = '';
   let activeIndex = 0;
-  if (document.documentElement.dataset.portalNavigationReady === 'true') return;
-  document.documentElement.dataset.portalNavigationReady = 'true';
+  if (island.dataset.portalNavigationReady === 'true') return;
+  island.dataset.portalNavigationReady = 'true';
 
   const updateActiveRoute = () => {
     const hostname = window.location.hostname;
@@ -57,7 +57,6 @@
     if (hostname === new URL(visualizationsUrl).hostname) activeKey = 'visualizations';
     else if (hostname === new URL(notesUrl).hostname) activeKey = 'notes';
     else if (path === '/architecture') activeKey = 'architecture';
-    else if (path === '/contact') activeKey = 'contact';
 
     links.forEach((link, index) => {
       if (link.dataset.navKey === activeKey) {
@@ -71,6 +70,8 @@
 
   const setMenuOpen = (open) => {
     island.dataset.open = String(open);
+    document.body.classList.toggle('nav-open', open);
+    document.body.style.overflow = open ? 'hidden' : '';
     toggle.setAttribute('aria-expanded', String(open));
     toggle.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
   };

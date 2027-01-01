@@ -34,19 +34,6 @@ if (import.meta.env.PUBLIC_ASK_NOTES_URL) {
   }
   connectSources.add(endpoint.origin);
 }
-if (import.meta.env.PUBLIC_CONTACT_SUBMIT_URL) {
-  const endpoint = new URL(import.meta.env.PUBLIC_CONTACT_SUBMIT_URL);
-  const localEndpoint =
-    endpoint.protocol === 'http:' &&
-    (endpoint.hostname === 'localhost' || endpoint.hostname === '127.0.0.1');
-  if (endpoint.protocol !== 'https:' && !localEndpoint) {
-    throw new Error('PUBLIC_CONTACT_SUBMIT_URL must use HTTPS except for localhost testing.');
-  }
-  if (endpoint.username || endpoint.password) {
-    throw new Error('PUBLIC_CONTACT_SUBMIT_URL must not contain credentials.');
-  }
-  connectSources.add(endpoint.origin);
-}
 const contentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
@@ -98,7 +85,6 @@ const contentSecurityPolicy = [
   <body class="min-h-screen bg-ink-950 text-slate-200">
     <canvas data-ambient-canvas transition:persist="ambient-background" aria-hidden="true"></canvas>
     <slot />
-    <script defer src="/scripts/contact-studio.js"></script>
     <script defer src="/scripts/ambient-background.js"></script>
     <script defer src="/scripts/site-motion.js"></script>
     <script defer src="/scripts/profile-hub.js"></script>

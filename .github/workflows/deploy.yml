@@ -26,8 +26,6 @@ jobs:
       - name: Build Astro site
         env:
           PUBLIC_ASK_NOTES_URL: ${{ vars.PUBLIC_ASK_NOTES_URL }}
-          PUBLIC_CONTACT_SUBMIT_URL: ${{ vars.PUBLIC_CONTACT_SUBMIT_URL }}
-          PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.PUBLIC_TURNSTILE_SITE_KEY }}
         run: npm run build
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

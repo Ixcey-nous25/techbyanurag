@@ -8,7 +8,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "test:contact": "node --test public/scripts/contact-studio.test.mjs workers/contact-submitter/security.test.mjs"
+    "test:cross-device": "playwright test tests/cross-device.spec.js --reporter=line"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",
@@ -22,6 +22,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@playwright/test": "^1.66.1",
     "@types/three": "^0.180.0",
     "typescript": "^5.9.3"
   },

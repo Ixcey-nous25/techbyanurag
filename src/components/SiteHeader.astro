@@ -7,13 +7,11 @@ const links = [
   { key: 'architecture', href: site.modules.architecture, label: 'Architecture' },
   { key: 'visualizations', href: site.modules.visualizations, label: 'Visualizations' },
   { key: 'notes', href: site.modules.notes, label: 'Notes' },
-  { key: 'contact', href: site.modules.contact, label: 'Contact' },
 ];
 
 const currentPath = Astro.url.pathname.replace(/\/+$/, '') || '/';
 const activeSection =
-  currentPath === '/architecture' ? 'architecture' :
-    currentPath === '/contact' ? 'contact' : site.activeSection;
+  currentPath === '/architecture' ? 'architecture' : site.activeSection;
 ---
 
 <header data-dynamic-island data-open="false" data-active-key={site.activeSection} data-notes-index-endpoint={notesIndexEndpoint} class="dynamic-island" aria-label="Anurag Network navigation">
