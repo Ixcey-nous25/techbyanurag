@@ -7,7 +7,8 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "test:contact": "node --test public/scripts/contact-studio.test.mjs workers/contact-submitter/security.test.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",

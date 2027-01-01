@@ -1,0 +1,53 @@
+.contact-studio { --contact-cyan: #67e8f9; --contact-mint: #34d399; }
+.contact-intro h1 { margin-top: .35rem; font: 650 clamp(2.2rem, 6vw, 4.8rem)/.96 var(--font-display); letter-spacing: -.05em; }
+.contact-intro h1 span { color: var(--contact-cyan); text-shadow: 0 0 32px rgb(103 232 249 / 18%); }
+.contact-intro > p:last-child { max-width: 42rem; margin-top: 1rem; color: #9fb0c3; }
+.studio-kicker { color: #34d399; font: 650 .68rem/1.2 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; }
+.contact-grid { display: grid; gap: 1.25rem; margin-top: 2.5rem; }
+.studio-panel, .studio-side { border-radius: 1.25rem; }
+.studio-panel { padding: clamp(1.1rem, 3vw, 2rem); }
+.studio-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding-bottom: 1.25rem; border-bottom: 1px solid rgb(148 163 184 / 12%); }
+.studio-panel-head h2, .studio-side h2 { margin-top: .35rem; font: 650 1.35rem/1.1 var(--font-display); }
+.studio-state { display: inline-flex; align-items: center; gap: .45rem; color: #86efac; font: 650 .62rem/1 var(--font-mono); text-transform: uppercase; white-space: nowrap; }
+.studio-state i { width: .48rem; height: .48rem; border-radius: 50%; background: #34d399; box-shadow: 0 0 12px rgb(52 211 153 / 70%); animation: telemetry-pulse 2.4s ease-in-out infinite; }
+#contact-form { display: grid; gap: 1.15rem; margin-top: 1.25rem; }
+.category-picker { min-width: 0; margin: 0; padding: 0; border: 0; }
+.category-picker legend, .studio-field > span { margin-bottom: .55rem; color: #c7d4e2; font: 650 .68rem/1 var(--font-mono); letter-spacing: .04em; }
+.category-pills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.category-pills label { position: relative; min-width: 0; cursor: pointer; }
+.category-pills input { position: absolute; opacity: 0; }
+.category-pills span { display: grid; min-height: 44px; place-items: center; border: 1px solid rgb(148 163 184 / 18%); border-radius: .7rem; padding: .65rem; color: #9fb0c3; background: rgb(255 255 255 / 3%); font: 650 .68rem/1.2 var(--font-mono); text-align: center; transition: transform 180ms ease, border-color 180ms ease, background 180ms ease; }
+.category-pills input:checked + span { border-color: rgb(103 232 249 / 48%); color: #cffafe; background: linear-gradient(135deg, rgb(34 211 238 / 12%), rgb(16 185 129 / 8%)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%), 0 0 22px rgb(34 211 238 / 6%); }
+.category-pills input:focus-visible + span { outline: 2px solid #67e8f9; outline-offset: 3px; }
+.field-grid { display: grid; gap: 1rem; }
+.studio-field { display: grid; }
+.studio-field input, .studio-field textarea { width: 100%; min-height: 48px; border: 1px solid rgb(148 163 184 / 19%); border-radius: .7rem; padding: .78rem .85rem; outline: none; color: #eef5ff; background: rgb(2 8 14 / 54%); box-shadow: inset 0 1px 8px rgb(0 0 0 / 16%); transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease; }
+.studio-field textarea { resize: vertical; min-height: 150px; }
+.studio-field input:focus, .studio-field textarea:focus { border-color: rgb(103 232 249 / 62%); background: rgb(5 12 20 / 78%); box-shadow: 0 0 0 3px rgb(34 211 238 / 10%), inset 0 1px 8px rgb(0 0 0 / 12%); }
+.studio-field [aria-invalid="true"] { border-color: rgb(248 113 113 / 72%); }
+.studio-field small, .verification-block small { color: #fca5a5; font-size: .72rem; }
+.field-meta { display: flex; justify-content: space-between; gap: 1rem; margin-top: .45rem; }
+.field-meta small:last-child { margin-left: auto; color: #7890a5; }
+.honeypot { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.verification-block { min-height: 66px; }
+.configuration-warning { color: #fcd34d; font-size: .78rem; }
+.submit-row { display: flex; align-items: center; gap: 1rem; }
+.submit-row .liquid-cta { min-height: 46px; border: 1px solid rgb(103 232 249 / 45%); border-radius: .75rem; padding: 0 1.1rem; color: #ecfeff; background: linear-gradient(110deg, rgb(8 145 178 / 90%), rgb(16 185 129 / 88%)); font: 650 .72rem/1 var(--font-mono); cursor: pointer; transition: transform 180ms ease, opacity 180ms ease; }
+.submit-row .liquid-cta:hover { transform: translateY(-2px); }
+.submit-row .liquid-cta[data-submitting="true"] { opacity: .72; cursor: wait; }
+.submit-row .liquid-cta:disabled { opacity: .45; cursor: not-allowed; }
+.submit-row p { min-height: 1.2rem; margin: 0; color: #aab9c9; font-size: .78rem; }
+#contact-form[data-delivered="true"] { box-shadow: 0 0 38px rgb(16 185 129 / 7%); }
+.studio-side { height: fit-content; padding: 1.35rem; }
+.studio-side h2 { margin-bottom: 1.1rem; }
+.channel-list { display: grid; gap: .55rem; }
+.channel-link { display: flex; min-height: 46px; align-items: center; justify-content: space-between; border: 1px solid rgb(148 163 184 / 13%); border-radius: .7rem; padding: .75rem; color: #cbd8e6; background: rgb(255 255 255 / 2.5%); font: 650 .72rem/1.3 var(--font-mono); text-decoration: none; transition: border-color 180ms ease, transform 180ms ease, color 180ms ease; }
+.channel-link:hover, .channel-link:focus-visible { border-color: rgb(103 232 249 / 38%); color: #cffafe; transform: translateX(3px); }
+.channel-placeholder { color: #8295a8; font-size: .78rem; }
+.response-badge { display: flex; align-items: center; gap: .65rem; margin-top: 1rem; border-top: 1px solid rgb(148 163 184 / 12%); padding-top: 1rem; }
+.response-badge > span { width: .55rem; height: .55rem; border-radius: 50%; background: #34d399; box-shadow: 0 0 12px rgb(52 211 153 / 55%); }
+.response-badge div { display: grid; gap: .2rem; }
+.response-badge b { color: #dbe8f5; font: 650 .66rem/1 var(--font-mono); text-transform: uppercase; }
+.response-badge small { color: #8295a8; }
+@media (min-width: 900px) { .contact-grid { grid-template-columns: minmax(0, 1.55fr) minmax(16rem, .45fr); } .field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .category-pills { grid-template-columns: 1fr; } .studio-panel-head { display: grid; } .submit-row { align-items: flex-start; flex-direction: column; } }

@@ -21,6 +21,13 @@ interface ContactPayload {
 }
 
 class BodyTooLargeError extends Error {}
+class SupabaseStorageError extends Error {
+  status: number;
+  constructor(status: number) {
+    super('Supabase storage rejected the request.');
+    this.status = status;
+  }
+}
 
 function isAllowedOrigin(origin: string | null): origin is string {
   if (!origin) return false;
@@ -174,17 +181,32 @@ async function verifyTurnstile(token: string, origin: string, request: Request, 
       redirect: 'error',
       signal: controller.signal,
     });
-    if (!response.ok) return false;
+    if (!response.ok) {
+      console.error('turnstile_failure', { success: false, hostname: new URL(origin).hostname, action: 'contact', http_status: response.status });
+      return false;
+    }
     const result: unknown = JSON.parse(await readLimitedBody(response.body));
-    if (!result || typeof result !== 'object') return false;
-    const verification = result as { success?: unknown; action?: unknown; hostname?: unknown };
+    if (!result || typeof result !== 'object') {
+      console.error('turnstile_failure', { success: false, hostname: new URL(origin).hostname, action: 'contact' });
+      return false;
+    }
+    const verification = result as { success?: unknown; action?: unknown; hostname?: unknown; 'error-codes'?: unknown };
     const hostname = new URL(origin).hostname;
     const actionIsValid = verification.action === undefined ||
       verification.action === '' ||
       verification.action === 'contact';
-    return verification.success === true &&
-      actionIsValid &&
-      verification.hostname === hostname;
+    const verified = verification.success === true && actionIsValid && verification.hostname === hostname;
+    if (!verified) {
+      console.error('turnstile_failure', {
+        success: false,
+        hostname: typeof verification.hostname === 'string' ? verification.hostname : new URL(origin).hostname,
+        action: typeof verification.action === 'string' ? verification.action : 'contact',
+        'error-codes': Array.isArray(verification['error-codes'])
+          ? verification['error-codes'].filter((code): code is string => typeof code === 'string').slice(0, 8)
+          : [],
+      });
+    }
+    return verified;
   } finally {
     clearTimeout(timeout);
   }
@@ -226,7 +248,7 @@ async function persistContact(payload: ContactPayload, env: Env): Promise<void> 
       redirect: 'error',
       signal: controller.signal,
     });
-    if (!response.ok) throw new Error('Contact storage rejected the request.');
+    if (!response.ok) throw new SupabaseStorageError(response.status);
   } finally {
     clearTimeout(timeout);
   }
@@ -281,7 +303,7 @@ async function handlePost(request: Request, env: Env, origin: string): Promise<R
   try {
     verified = await verifyTurnstile(validation.payload.turnstileToken, origin, request, turnstileSecret);
   } catch {
-    console.warn('Contact verification service is unavailable.');
+    console.error('turnstile_failure', { success: false, hostname: new URL(origin).hostname, action: 'contact' });
     return jsonResponse(origin, { error: 'Verification is temporarily unavailable. Please try again.' }, 503);
   }
   if (!verified) {
@@ -293,8 +315,12 @@ async function handlePost(request: Request, env: Env, origin: string): Promise<R
 
   try {
     await persistContact(validation.payload, env);
-  } catch {
-    console.warn('Contact message could not be stored.');
+  } catch (error) {
+    console.error('supabase_failure', {
+      supabase_http_status: error instanceof SupabaseStorageError ? error.status : 0,
+      hostname: new URL(origin).hostname,
+      action: 'contact',
+    });
     return jsonResponse(origin, { error: 'Your message could not be sent. Please try again later.' }, 503);
   }
   return jsonResponse(origin, { ok: true, message: 'Thanks — your message has been received.' }, 202);
