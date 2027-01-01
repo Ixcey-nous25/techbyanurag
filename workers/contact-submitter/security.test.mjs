@@ -28,7 +28,7 @@ function request({ origin = ORIGIN, method = 'POST', body = payload, ip = '192.0
 function env(overrides = {}) {
   return {
     CONTACT_LIMITER: { async limit() { return { success: true }; } },
-    TURNSTILE_SECRET_KEY: 'test-turnstile-secret',
+    TURNSTILE_SECRET_KEY: ' test-turnstile-secret ',
     SUPABASE_URL: 'https://project.example.test',
     SUPABASE_SERVICE_ROLE_KEY: serviceRole,
     ...overrides,
@@ -92,6 +92,7 @@ test('verifies Turnstile before writing to Supabase and returns no submitted dat
   const calls = await withFetchMock(t, async (url, init) => {
     if (url.href === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
       const body = init.body;
+      assert.ok(body instanceof FormData);
       assert.equal(body.get('secret'), 'test-turnstile-secret');
       assert.equal(body.get('response'), payload.turnstileToken);
       assert.equal(body.get('remoteip'), '192.0.2.10');
@@ -99,8 +100,8 @@ test('verifies Turnstile before writing to Supabase and returns no submitted dat
     }
     assert.equal(url.href, 'https://project.example.test/rest/v1/contact_messages');
     assert.equal(init.method, 'POST');
-    assert.equal(init.headers.apikey, serviceRole);
-    assert.equal(init.headers.Authorization, `Bearer ${serviceRole}`);
+    assert.equal(init.headers.get('apikey'), serviceRole);
+    assert.equal(init.headers.get('Authorization'), `Bearer ${serviceRole}`);
     assert.deepEqual(JSON.parse(init.body), {
       name: payload.name,
       email: payload.email,
@@ -120,6 +121,47 @@ test('verifies Turnstile before writing to Supabase and returns no submitted dat
   });
   assert.equal(calls.length, 2);
   assert.doesNotMatch(responseText, /person@example\.test|service-role-key|turnstile-secret/);
+});
+
+test('accepts a verified hostname when Turnstile omits the optional action', async (t) => {
+  const calls = await withFetchMock(t, async (url) => {
+    if (url.href === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
+      return Response.json({ success: true, hostname: 'techbyanurag.me', action: '' });
+    }
+    return new Response(null, { status: 201 });
+  });
+  const response = await worker.fetch(request({ ip: '192.0.2.40' }), env());
+  assert.equal(response.status, 202);
+  assert.equal(calls.length, 2);
+});
+
+test('rejects a mismatched Turnstile action or hostname even when success is true', async (t) => {
+  let verification = { success: true, hostname: 'techbyanurag.me', action: 'other' };
+  const calls = await withFetchMock(t, async () => Response.json(verification));
+  const actionResponse = await worker.fetch(request({ ip: '192.0.2.41' }), env());
+  assert.equal(actionResponse.status, 400);
+  assert.equal(calls.length, 1);
+
+  verification = { success: true, hostname: 'attacker.example', action: 'contact' };
+  const hostnameResponse = await worker.fetch(request({ ip: '192.0.2.42' }), env());
+  assert.equal(hostnameResponse.status, 400);
+  assert.equal(calls.length, 2);
+});
+
+test('uses modern Supabase secret keys as apikey without treating them as JWTs', async (t) => {
+  const modernKey = 'sb_secret_test-modern-key';
+  await withFetchMock(t, async (url, init) => {
+    if (url.href === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
+      return Response.json({ success: true, hostname: 'techbyanurag.me', action: 'contact' });
+    }
+    assert.equal(init.headers.get('apikey'), modernKey);
+    assert.equal(init.headers.get('Authorization'), null);
+    return new Response(null, { status: 201 });
+  });
+  const response = await worker.fetch(request({ ip: '192.0.2.43' }), env({
+    SUPABASE_SERVICE_ROLE_KEY: modernKey,
+  }));
+  assert.equal(response.status, 202);
 });
 
 test('fails closed when Turnstile rejects a token and never writes it', async (t) => {

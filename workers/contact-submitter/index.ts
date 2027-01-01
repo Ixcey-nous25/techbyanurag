@@ -179,8 +179,11 @@ async function verifyTurnstile(token: string, origin: string, request: Request, 
     if (!result || typeof result !== 'object') return false;
     const verification = result as { success?: unknown; action?: unknown; hostname?: unknown };
     const hostname = new URL(origin).hostname;
+    const actionIsValid = verification.action === undefined ||
+      verification.action === '' ||
+      verification.action === 'contact';
     return verification.success === true &&
-      verification.action === 'contact' &&
+      actionIsValid &&
       verification.hostname === hostname;
   } finally {
     clearTimeout(timeout);
@@ -191,6 +194,8 @@ async function persistContact(payload: ContactPayload, env: Env): Promise<void> 
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
     throw new Error('Contact storage is not configured.');
   }
+  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY.trim();
+  if (!serviceKey) throw new Error('Contact storage is not configured.');
   const baseUrl = new URL(env.SUPABASE_URL);
   const isLocal = baseUrl.protocol === 'http:' &&
     (baseUrl.hostname === 'localhost' || baseUrl.hostname === '127.0.0.1');
@@ -201,14 +206,17 @@ async function persistContact(payload: ContactPayload, env: Env): Promise<void> 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
   try {
+    const headers = new Headers({
+      apikey: serviceKey,
+      'Content-Type': 'application/json',
+      Prefer: 'return=minimal',
+    });
+    if (!serviceKey.startsWith('sb_secret_')) {
+      headers.set('Authorization', `Bearer ${serviceKey}`);
+    }
     const response = await fetch(new URL('/rest/v1/contact_messages', baseUrl), {
       method: 'POST',
-      headers: {
-        apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-        Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
-        'Content-Type': 'application/json',
-        Prefer: 'return=minimal',
-      },
+      headers,
       body: JSON.stringify({
         name: payload.name,
         email: payload.email,
@@ -265,12 +273,13 @@ async function handlePost(request: Request, env: Env, origin: string): Promise<R
     return jsonResponse(origin, { error: 'Check the highlighted fields.', fieldErrors: validation.errors }, 400);
   }
 
-  if (!env.TURNSTILE_SECRET_KEY?.trim()) {
+  const turnstileSecret = env.TURNSTILE_SECRET_KEY?.trim();
+  if (!turnstileSecret) {
     return jsonResponse(origin, { error: 'The contact form is not configured yet.' }, 503);
   }
   let verified: boolean;
   try {
-    verified = await verifyTurnstile(validation.payload.turnstileToken, origin, request, env.TURNSTILE_SECRET_KEY);
+    verified = await verifyTurnstile(validation.payload.turnstileToken, origin, request, turnstileSecret);
   } catch {
     console.warn('Contact verification service is unavailable.');
     return jsonResponse(origin, { error: 'Verification is temporarily unavailable. Please try again.' }, 503);

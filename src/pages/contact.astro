@@ -70,7 +70,7 @@ const profiles = site.contact.profiles.filter((profile) => {
             {turnstileSiteKey ? (
               <div
                 id="contact-turnstile"
-                class="cf-turnstile w-fit rounded-md border border-transparent p-1 aria-[invalid=true]:border-alert-400"
+                class="w-fit rounded-md border border-transparent p-1 aria-[invalid=true]:border-alert-400"
                 data-sitekey={turnstileSiteKey}
                 data-action="contact"
                 tabindex="-1"
@@ -113,5 +113,5 @@ const profiles = site.contact.profiles.filter((profile) => {
 </BaseLayout>
 
 {turnstileSiteKey && (
-  <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 )}
