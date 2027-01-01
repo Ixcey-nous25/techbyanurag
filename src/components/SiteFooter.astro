@@ -2,6 +2,8 @@
 import { site } from '../config/site';
 
 const year = new Date().getFullYear();
+const siteOrigin = new URL(site.url).origin;
+const isExternal = (href: string) => new URL(href, site.url).origin !== siteOrigin;
 ---
 
 <footer data-reveal="up" class="border-t border-ink-700/60 bg-ink-900/50">
@@ -10,10 +12,10 @@ const year = new Date().getFullYear();
       &copy; {year} Anurag Network — built for the offense, defended by design.
     </p>
     <div class="flex items-center gap-4 font-mono text-xs">
-      <a href={site.modules.home} class="text-slate-400 transition hover:text-mint-300">Home</a>
-      <a href={site.modules.architecture} class="text-slate-400 transition hover:text-mint-300">Architecture</a>
-      <a href={site.modules.visualizations} class="text-slate-400 transition hover:text-mint-300">Visualizations</a>
-      <a href={site.modules.notes} class="text-slate-400 transition hover:text-mint-300">Notes</a>
+      <a href={site.modules.home} target={isExternal(site.modules.home) ? '_blank' : undefined} rel={isExternal(site.modules.home) ? 'noopener noreferrer' : undefined} class="text-slate-400 transition hover:text-mint-300">Home</a>
+      <a href={site.modules.architecture} target={isExternal(site.modules.architecture) ? '_blank' : undefined} rel={isExternal(site.modules.architecture) ? 'noopener noreferrer' : undefined} class="text-slate-400 transition hover:text-mint-300">Architecture</a>
+      <a href={site.modules.visualizations} target={isExternal(site.modules.visualizations) ? '_blank' : undefined} rel={isExternal(site.modules.visualizations) ? 'noopener noreferrer' : undefined} class="text-slate-400 transition hover:text-mint-300">Visualizations</a>
+      <a href={site.modules.notes} target={isExternal(site.modules.notes) ? '_blank' : undefined} rel={isExternal(site.modules.notes) ? 'noopener noreferrer' : undefined} class="text-slate-400 transition hover:text-mint-300">Notes</a>
       <span class="inline-flex items-center gap-1.5 text-slate-500">
         <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-mint-400"></span>
         systems nominal

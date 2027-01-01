@@ -50,6 +50,75 @@
   if (island.dataset.portalNavigationReady === 'true') return;
   island.dataset.portalNavigationReady = 'true';
 
+  const overlayRoot = document.createElement('div');
+  const overlayBackdrop = document.createElement('button');
+  const menuSheet = document.createElement('section');
+  const menuClose = document.createElement('button');
+  const sheetNavigation = document.createElement('nav');
+  const sheetLinks = links.map((sourceLink) => {
+    const link = document.createElement('a');
+    link.className = 'nav-sheet-link';
+    link.dataset.navKey = sourceLink.dataset.navKey ?? '';
+    link.href = sourceLink.href;
+    if (sourceLink.target === '_blank') {
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+    }
+    link.textContent = sourceLink.textContent?.trim() ?? '';
+    sheetNavigation.append(link);
+    return link;
+  });
+  overlayRoot.dataset.overlayRoot = '';
+  overlayRoot.dataset.open = 'false';
+  overlayRoot.setAttribute('aria-hidden', 'true');
+  overlayBackdrop.type = 'button';
+  overlayBackdrop.className = 'nav-overlay-backdrop';
+  overlayBackdrop.setAttribute('aria-label', 'Close navigation menu');
+  menuSheet.className = 'nav-sheet';
+  menuSheet.setAttribute('aria-label', 'Primary navigation menu');
+  menuClose.type = 'button';
+  menuClose.className = 'nav-sheet-close';
+  menuClose.setAttribute('aria-label', 'Close navigation menu');
+  menuClose.textContent = '×';
+  sheetNavigation.id = 'primary-navigation-sheet';
+  sheetNavigation.className = 'nav-sheet-links';
+  sheetNavigation.setAttribute('aria-label', 'Primary navigation');
+  menuSheet.append(menuClose, sheetNavigation);
+  overlayRoot.append(overlayBackdrop, menuSheet);
+  document.body.append(overlayRoot);
+
+  let previousBodyOverflow = '';
+  let bodyScrollLocked = false;
+  const syncBodyScrollLock = () => {
+    const shouldLock = island.dataset.open === 'true' || palette.open;
+    if (shouldLock && !bodyScrollLocked) {
+      previousBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      bodyScrollLocked = true;
+    } else if (!shouldLock && bodyScrollLocked) {
+      document.body.style.overflow = previousBodyOverflow;
+      bodyScrollLocked = false;
+    }
+  };
+  const updateOverlayLinks = () => {
+    links.forEach((sourceLink, index) => {
+      const sheetLink = sheetLinks[index];
+      if (sourceLink.hasAttribute('aria-current')) sheetLink.setAttribute('aria-current', 'page');
+      else sheetLink.removeAttribute('aria-current');
+      if (sourceLink.hasAttribute('data-parent-active')) sheetLink.setAttribute('data-parent-active', 'true');
+      else sheetLink.removeAttribute('data-parent-active');
+    });
+  };
+  const updateActivePill = () => {
+    const activeLink = navigation.querySelector('a[data-nav-key][aria-current="page"]');
+    if (!activeLink) return;
+    const trackRect = navigation.getBoundingClientRect();
+    const linkRect = activeLink.getBoundingClientRect();
+    if (!trackRect.width || !linkRect.width) return;
+    navigation.style.setProperty('--pill-x', `${linkRect.left - trackRect.left - navigation.clientLeft}px`);
+    navigation.style.setProperty('--pill-width', `${linkRect.width}px`);
+  };
+
   const updateActiveRoute = () => {
     const hostname = window.location.hostname;
     const path = window.location.pathname.replace(/\/+$/, '') || '/';
@@ -66,14 +135,23 @@
         link.removeAttribute('aria-current');
       }
     });
+    updateActivePill();
+    updateOverlayLinks();
   };
 
   const setMenuOpen = (open) => {
+    if (open && palette.open) palette.close();
     island.dataset.open = String(open);
+    overlayRoot.dataset.open = String(open);
+    overlayRoot.setAttribute('aria-hidden', String(!open));
     document.body.classList.toggle('nav-open', open);
-    document.body.style.overflow = open ? 'hidden' : '';
     toggle.setAttribute('aria-expanded', String(open));
     toggle.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+    syncBodyScrollLock();
+    if (open) {
+      updateOverlayLinks();
+      sheetLinks.find((link) => link.hasAttribute('aria-current'))?.focus();
+    }
   };
 
   const loadNoteCommands = () => {
@@ -163,6 +241,10 @@
       item.setAttribute('role', 'presentation');
       link.className = 'command-result';
       link.href = command.href;
+      if (new URL(command.href).origin !== window.location.origin) {
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+      }
       link.id = `command-result-${index}`;
       link.setAttribute('role', 'option');
       link.setAttribute('aria-selected', String(index === activeIndex));
@@ -190,6 +272,7 @@
   const openPalette = () => {
     setMenuOpen(false);
     if (!palette.open) palette.showModal();
+    syncBodyScrollLock();
     query.setAttribute('aria-expanded', 'true');
     query.value = '';
     activeIndex = 0;
@@ -201,8 +284,19 @@
 
   openButton.addEventListener('click', openPalette);
   closeButton.addEventListener('click', () => palette.close());
-  palette.addEventListener('close', () => query.setAttribute('aria-expanded', 'false'));
+  palette.addEventListener('close', () => {
+    query.setAttribute('aria-expanded', 'false');
+    syncBodyScrollLock();
+  });
   toggle.addEventListener('click', () => setMenuOpen(island.dataset.open !== 'true'));
+  menuClose.addEventListener('click', () => {
+    setMenuOpen(false);
+    toggle.focus();
+  });
+  overlayBackdrop.addEventListener('click', () => setMenuOpen(false));
+  sheetNavigation.addEventListener('click', (event) => {
+    if (event.target instanceof Element && event.target.closest('a')) setMenuOpen(false);
+  });
   navigation.addEventListener('click', (event) => {
     if (event.target instanceof Element && event.target.closest('a')) setMenuOpen(false);
   });
@@ -234,7 +328,17 @@
       if (palette.open) palette.close();
       else openPalette();
     }
-    if (event.key === 'Escape') setMenuOpen(false);
+    if (event.key === 'Escape' && island.dataset.open === 'true') {
+      setMenuOpen(false);
+      toggle.focus();
+    }
+    if (event.key === 'Tab' && island.dataset.open === 'true') {
+      const focusable = [menuClose, ...sheetLinks];
+      const first = focusable[0];
+      const last = focusable.at(-1);
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    }
   });
   document.addEventListener('astro:before-swap', () => {
     if (palette.open) palette.close();
@@ -243,7 +347,35 @@
   window.addEventListener('scroll', () => {
     island.dataset.scrolled = String(window.scrollY > 24);
   }, { passive: true });
-  document.addEventListener('astro:page-load', updateActiveRoute);
+  const refreshNavigation = () => {
+    if (!overlayRoot.isConnected) document.body.append(overlayRoot);
+    updateActiveRoute();
+  };
+  document.addEventListener('astro:page-load', refreshNavigation);
+  document.addEventListener('astro:after-swap', refreshNavigation);
+  document.addEventListener('DOMContentLoaded', refreshNavigation);
+  const secureExternalLinks = (node) => {
+    const anchors = node instanceof HTMLAnchorElement
+      ? [node]
+      : [...(node.querySelectorAll?.('a[href]') ?? [])];
+    anchors.forEach((anchor) => {
+      const url = new URL(anchor.href, window.location.href);
+      if (!['http:', 'https:'].includes(url.protocol) || url.origin === window.location.origin) return;
+      anchor.target = '_blank';
+      const relTokens = new Set(anchor.rel.split(/\s+/).filter(Boolean));
+      relTokens.add('noopener');
+      relTokens.add('noreferrer');
+      anchor.rel = [...relTokens].join(' ');
+    });
+  };
+  secureExternalLinks(document);
+  new MutationObserver((records) => {
+    records.forEach((record) => record.addedNodes.forEach(secureExternalLinks));
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('astro:page-load', () => secureExternalLinks(document));
+  window.addEventListener('resize', updateActivePill, { passive: true });
+  if ('ResizeObserver' in window) new ResizeObserver(updateActivePill).observe(navigation);
+  if (document.fonts?.ready) void document.fonts.ready.then(updateActivePill);
   island.dataset.scrolled = String(window.scrollY > 24);
   updateActiveRoute();
 })();

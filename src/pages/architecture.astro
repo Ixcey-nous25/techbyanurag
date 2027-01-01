@@ -38,6 +38,8 @@ const flow = [
   { step: '03', title: 'Deploy', body: 'Every module maps to a production origin in one config file — flip DNS, ship.', destination: 'Main hub', href: site.modules.home },
   { step: '04', title: 'Measure', body: 'Privacy-focused analytics observe traffic without cookies or tracking identifiers.', destination: 'Main hub', href: site.modules.home },
 ];
+const siteOrigin = new URL(site.url).origin;
+const isExternal = (href: string) => new URL(href, site.url).origin !== siteOrigin;
 ---
 
 <BaseLayout title="Architecture — Anurag Network" description="How the Anurag Network hub is structured: decoupled modules, subdomain-ready deployment, and privacy-first analytics.">
@@ -69,7 +71,7 @@ const flow = [
             data-reveal-order={index}
             class={`portal-card glass-card ${layer.key === 'notes' ? 'md:col-span-6' : 'md:col-span-3'}`}
           >
-            <a data-tilt-card data-portal={layer.key} href={layer.href} aria-label={`Open ${layer.name} at ${layer.host}`} class="portal-card-link group">
+            <a data-tilt-card data-portal={layer.key} href={layer.href} target={isExternal(layer.href) ? '_blank' : undefined} rel={isExternal(layer.href) ? 'noopener noreferrer' : undefined} aria-label={`Open ${layer.name} at ${layer.host}`} class="portal-card-link group">
               <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-mint-500/10 ring-1 ring-mint-500/30">
                 <Icon name={layer.icon} class="h-5 w-5 text-mint-400" />
               </span>
@@ -77,7 +79,7 @@ const flow = [
               <p class="mt-3 text-sm text-slate-400">{layer.body}</p>
               <span class="portal-arrow">Open module <span aria-hidden="true">→</span></span>
             </a>
-            <a data-portal={layer.key} href={layer.href} class="portal-domain" aria-label={`Visit ${layer.host}`}>{layer.host} <span aria-hidden="true">↗</span></a>
+            <a data-portal={layer.key} href={layer.href} target={isExternal(layer.href) ? '_blank' : undefined} rel={isExternal(layer.href) ? 'noopener noreferrer' : undefined} class="portal-domain" aria-label={`Visit ${layer.host}`}>{layer.host} <span aria-hidden="true">↗</span></a>
           </article>
         ))}
       </div>
@@ -90,7 +92,7 @@ const flow = [
           <span class="font-mono text-xs text-mint-400">{f.step}</span>
           <h3 class="mt-2 font-display text-base font-500 text-slate-100">{f.title}</h3>
           <p class="mt-2 text-sm text-slate-400">{f.body}</p>
-          <a href={f.href} class="flow-portal">Explore {f.destination} <span aria-hidden="true">→</span></a>
+          <a href={f.href} target={isExternal(f.href) ? '_blank' : undefined} rel={isExternal(f.href) ? 'noopener noreferrer' : undefined} class="flow-portal">Explore {f.destination} <span aria-hidden="true">→</span></a>
         </li>
       ))}
     </ol>
