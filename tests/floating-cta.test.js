@@ -4,7 +4,6 @@ import test from 'node:test';
 import {
   markDismissed,
   shouldDisplay,
-  skipForToday,
   validateDestination,
   getBrowserStorage,
 } from '../public/scripts/floating-cta-utils.js';
@@ -48,9 +47,6 @@ test('supports every-load, per-session, and 24-hour cooldown display modes', () 
   assert.equal(shouldDisplay('cooldown', session, local, 100 + 86_399_999), false);
   assert.equal(shouldDisplay('cooldown', session, local, 100 + 86_400_000), true);
 
-  skipForToday(local, 100);
-  assert.equal(shouldDisplay('every-load', session, local, 101), false);
-  assert.equal(shouldDisplay('every-load', session, local, 100 + 86_400_000), true);
 });
 
 test('storage failures do not block display or throw when saving UI state', () => {
@@ -62,8 +58,6 @@ test('storage failures do not block display or throw when saving UI state', () =
   assert.equal(shouldDisplay('cooldown', unavailableStorage, unavailableStorage, 10), true);
   assert.doesNotThrow(() => markDismissed('per-session', unavailableStorage, unavailableStorage, 10));
   assert.doesNotThrow(() => markDismissed('cooldown', unavailableStorage, unavailableStorage, 10));
-  assert.doesNotThrow(() => skipForToday(unavailableStorage, 10));
-
   const originalWindow = globalThis.window;
   globalThis.window = Object.defineProperty({}, 'localStorage', {
     get() { throw new Error('blocked'); },
@@ -83,10 +77,14 @@ test('floating CTA sources contain no inline handlers, unsafe eval, or unsafe DO
     'public/scripts/floating-cta-utils.js',
   ];
   const sources = await Promise.all(files.map((file) => readFile(new URL(`../${file}`, import.meta.url), 'utf8')));
+  const config = await readFile(new URL('../src/data/floating-cta.ts', import.meta.url), 'utf8');
   const source = sources.join('\n');
   assert.doesNotMatch(source, /\bon[a-z]+\s*=/i);
   assert.doesNotMatch(source, /\bunsafe-eval\b|\bnew\s+Function\b/);
   assert.doesNotMatch(source, /\.(?:innerHTML|outerHTML)\b|\binsertAdjacentHTML\b/);
   assert.match(sources[0], /<script is:inline type="module" src="\/scripts\/floating-cta\.js"><\/script>/);
   assert.doesNotMatch(sources[0], /<script(?:\s[^>]*)?>(?!\s*<\/script>)[\s\S]*?<\/script>/);
+  for (const field of ['title', 'description', 'channelTitle', 'channelSubtitle', 'ctaLabel', 'ctaUrl', 'secondaryLabel', 'delayMs', 'displayMode']) {
+    assert.match(config, new RegExp(`\\b${field}:`), `missing editable ${field} setting`);
+  }
 });

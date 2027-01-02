@@ -2,7 +2,6 @@ import {
   getBrowserStorage,
   markDismissed,
   shouldDisplay,
-  skipForToday,
   validateDestination,
 } from './floating-cta-utils.js';
 
@@ -11,7 +10,6 @@ if (dialog instanceof HTMLDialogElement && dialog.dataset.ready !== 'true') {
   dialog.dataset.ready = 'true';
   const card = dialog.querySelector('.floating-cta-card');
   const join = dialog.querySelector('[data-floating-join]');
-  const skipToggle = dialog.querySelector('[data-floating-skip]');
   const mode = dialog.dataset.displayMode;
   const delayMs = Number(dialog.dataset.delayMs);
   const sessionStore = getBrowserStorage('sessionStorage');
@@ -45,15 +43,16 @@ if (dialog instanceof HTMLDialogElement && dialog.dataset.ready !== 'true') {
   };
   const finishClose = () => {
     window.clearTimeout(dismissTimer);
-    if (dialog.open) dialog.close();
+    if (dialog.open) {
+      document.body.style.overflow = previousBodyOverflow;
+      restoreFocus();
+      dialog.close();
+    }
   };
   const close = (animate = true, recordDismissal = true) => {
     if (!dialog.open || dialog.dataset.state === 'closing') return;
     dismissedThisVisit = true;
-    if (recordDismissal) {
-      markDismissed(mode, sessionStore, localStore);
-      if (skipToggle instanceof HTMLInputElement && skipToggle.checked) skipForToday(localStore);
-    }
+    if (recordDismissal) markDismissed(mode, sessionStore, localStore);
     if (!animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       finishClose();
       return;

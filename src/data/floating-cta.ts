@@ -4,11 +4,11 @@ type FloatingCtaDisplayMode = 'per-session' | 'every-load' | 'cooldown';
 // The destination must be an absolute HTTPS URL; invalid destinations fail the build.
 export const floatingCta = {
   enabled: true,
-  badge: 'COMMUNITY CHANNEL',
-  title: 'Join Anurag on Telegram',
-  description: 'Security writeups, CTF breakdowns, and new visual lab drops—delivered to your feed.',
-  highlights: ['Daily AppSec Notes', 'CTF Writeups', 'New 3D Labs'],
-  ctaLabel: 'Join Telegram Channel',
+  title: 'Join Anurag.Network',
+  description: 'Stay connected for instant security writeups, CTF breakdowns & direct drops.',
+  channelTitle: 'Official Telegram',
+  channelSubtitle: 'Daily Updates & Direct Links',
+  ctaLabel: 'JOIN',
   ctaUrl: 'https://t.me/your_telegram_handle',
   secondaryLabel: 'Maybe later',
   delayMs: 650,

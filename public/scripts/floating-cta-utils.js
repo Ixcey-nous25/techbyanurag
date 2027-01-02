@@ -1,6 +1,5 @@
 const SESSION_DISMISSED_KEY = 'floating-cta-dismissed';
 const COOLDOWN_KEY = 'floating-cta-cooldown-until';
-const SKIP_UNTIL_KEY = 'floating-cta-skip-until';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function validateDestination(value) {
@@ -16,9 +15,6 @@ export function validateDestination(value) {
 }
 
 export function shouldDisplay(mode, sessionStorage, localStorage, now = Date.now()) {
-  const skipUntil = Number(read(localStorage, SKIP_UNTIL_KEY));
-  if (Number.isFinite(skipUntil) && skipUntil > now) return false;
-
   if (mode === 'per-session') return read(sessionStorage, SESSION_DISMISSED_KEY) !== 'true';
   if (mode === 'cooldown') {
     const cooldownUntil = Number(read(localStorage, COOLDOWN_KEY));
@@ -30,10 +26,6 @@ export function shouldDisplay(mode, sessionStorage, localStorage, now = Date.now
 export function markDismissed(mode, sessionStorage, localStorage, now = Date.now()) {
   if (mode === 'per-session') write(sessionStorage, SESSION_DISMISSED_KEY, 'true');
   if (mode === 'cooldown') write(localStorage, COOLDOWN_KEY, String(now + DAY_MS));
-}
-
-export function skipForToday(localStorage, now = Date.now()) {
-  write(localStorage, SKIP_UNTIL_KEY, String(now + DAY_MS));
 }
 
 export function getBrowserStorage(name) {
