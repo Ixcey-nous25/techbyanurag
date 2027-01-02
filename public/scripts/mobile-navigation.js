@@ -140,6 +140,7 @@
   };
 
   const setMenuOpen = (open) => {
+    if (open) document.dispatchEvent(new CustomEvent('site:overlay-open'));
     if (open && palette.open) palette.close();
     island.dataset.open = String(open);
     overlayRoot.dataset.open = String(open);
@@ -270,6 +271,7 @@
   };
 
   const openPalette = () => {
+    document.dispatchEvent(new CustomEvent('site:overlay-open'));
     setMenuOpen(false);
     if (!palette.open) palette.showModal();
     syncBodyScrollLock();

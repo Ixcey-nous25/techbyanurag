@@ -3,6 +3,7 @@ import '../styles/global.css';
 import '../styles/liquid-glass.css';
 import { site } from '../config/site.ts';
 import { ClientRouter } from 'astro:transitions';
+import WelcomeFloatingCta from '../components/WelcomeFloatingCta.astro';
 
 interface Props {
   title?: string;
@@ -86,6 +87,7 @@ const contentSecurityPolicy = [
   <body class="min-h-screen bg-ink-950 text-slate-200">
     <canvas data-ambient-canvas transition:persist="ambient-background" aria-hidden="true"></canvas>
     <slot />
+    <WelcomeFloatingCta />
     <script defer src="/scripts/ambient-background.js"></script>
     <script defer src="/scripts/site-motion.js"></script>
     <script defer src="/scripts/profile-hub.js"></script>
