@@ -44,6 +44,11 @@ body > :not([data-ambient-canvas]) {
   z-index: 1;
 }
 
+body > [data-dynamic-island] {
+  position: fixed;
+  z-index: 1000;
+}
+
 .glass-card[data-pointer-zone]::after,
 [data-tilt-card][data-pointer-zone]::after {
   opacity: 1;

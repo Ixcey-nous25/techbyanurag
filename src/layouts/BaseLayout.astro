@@ -4,6 +4,8 @@ import '../styles/liquid-glass.css';
 import { site } from '../config/site.ts';
 import { ClientRouter } from 'astro:transitions';
 import WelcomeFloatingCta from '../components/WelcomeFloatingCta.astro';
+import VisitorCounter from '../components/VisitorCounter.astro';
+import { visitorCounterUrl } from '../data/visitor-counter';
 
 interface Props {
   title?: string;
@@ -19,7 +21,6 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL('/favicon.svg', Astro.site);
 const connectSources = new Set([
   "'self'",
-  'https://queue.simpleanalyticscdn.com',
   'https://challenges.cloudflare.com',
 ]);
 if (import.meta.env.PUBLIC_ASK_NOTES_URL) {
@@ -35,15 +36,16 @@ if (import.meta.env.PUBLIC_ASK_NOTES_URL) {
   }
   connectSources.add(endpoint.origin);
 }
+if (visitorCounterUrl) connectSources.add(visitorCounterUrl);
 const contentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
   "object-src 'none'",
   "form-action 'self'",
-  "script-src 'self' https://scripts.simpleanalyticscdn.com https://challenges.cloudflare.com",
+  "script-src 'self' https://challenges.cloudflare.com",
   "style-src 'self'",
   "font-src 'self' data:",
-  "img-src 'self' data: https://queue.simpleanalyticscdn.com",
+  "img-src 'self' data:",
   `connect-src ${[...connectSources].join(' ')}`,
   "frame-src https://challenges.cloudflare.com",
   'upgrade-insecure-requests',
@@ -80,14 +82,12 @@ const contentSecurityPolicy = [
 
     <title>{title}</title>
 
-    {site.analytics.enabled && import.meta.env.PROD && (
-      <script defer src={`https://scripts.simpleanalyticscdn.com/latest.js`} data-mode={site.analytics.domain ? `domain:${site.analytics.domain}` : undefined}></script>
-    )}
   </head>
   <body class="min-h-screen bg-ink-950 text-slate-200">
     <canvas data-ambient-canvas transition:persist="ambient-background" aria-hidden="true"></canvas>
     <slot />
     <WelcomeFloatingCta />
+    <VisitorCounter />
     <script defer src="/scripts/ambient-background.js"></script>
     <script defer src="/scripts/site-motion.js"></script>
     <script defer src="/scripts/profile-hub.js"></script>

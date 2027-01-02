@@ -234,3 +234,94 @@ html { overflow-x: clip; }
   .floating-cta-join,
   .floating-cta-later { transition-duration: .01ms !important; }
 }
+/* Visitor counter is kept outside document flow and below all modal/navigation layers. */
+.visitor-counter[data-visitor-counter] {
+  position: absolute;
+  z-index: 850;
+  top: 82px;
+  right: max(14px, env(safe-area-inset-right));
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100vw - 28px);
+  padding: 8px 11px;
+  overflow: hidden;
+  border: 1px solid rgba(110, 231, 183, 0.2);
+  border-radius: 9999px;
+  background: rgba(8, 13, 16, 0.8);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 26px rgba(0, 0, 0, 0.18);
+  color: #cbd5e1;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  backdrop-filter: blur(14px) saturate(130%);
+}
+
+.visitor-counter-dot {
+  position: relative;
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  margin-right: 1px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 9px rgba(16, 185, 129, 0.55);
+}
+
+.visitor-counter-dot::after {
+  position: absolute;
+  inset: -3px;
+  border: 1px solid rgba(16, 185, 129, 0.55);
+  border-radius: 50%;
+  content: "";
+  animation: visitor-counter-pulse 2.2s ease-out infinite;
+}
+
+.visitor-counter-value {
+  color: #f1f5f9;
+  font-weight: 700;
+}
+
+.visitor-counter-live-label,
+.visitor-counter-total-label {
+  color: #94a3b8;
+}
+
+.visitor-counter-separator {
+  margin: 0 1px;
+  color: #64748b;
+}
+
+@keyframes visitor-counter-pulse {
+  0% {
+    opacity: 0.65;
+    transform: scale(0.65);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+@media (min-width: 1280px) {
+  .visitor-counter[data-visitor-counter] {
+    position: fixed;
+    top: 26px;
+    right: 20px;
+    max-width: calc((100vw - 960px) / 2 - 32px);
+  }
+}
+
+@media (min-width: 1280px) and (max-width: 1359px) {
+  .visitor-counter-total-label {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .visitor-counter-dot::after {
+    animation: none;
+  }
+}

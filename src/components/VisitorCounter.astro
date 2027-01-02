@@ -1,0 +1,23 @@
+---
+import { visitorCounterUrl } from '../data/visitor-counter';
+---
+
+<aside
+  class="visitor-counter"
+  data-visitor-counter
+  data-endpoint={visitorCounterUrl}
+  data-allow-localhost={import.meta.env.DEV ? 'true' : 'false'}
+  aria-live="polite"
+  aria-label="Visitor counts are loading"
+  title="Live visitors and total visits"
+  transition:persist="visitor-counter"
+>
+  <span class="visitor-counter-dot" aria-hidden="true"></span>
+  <span class="visitor-counter-value" data-live-count>—</span>
+  <span class="visitor-counter-live-label">live</span>
+  <span class="visitor-counter-separator" aria-hidden="true">·</span>
+  <span class="visitor-counter-value" data-total-count>—</span>
+  <span class="visitor-counter-total-label">visits</span>
+</aside>
+
+<script is:inline type="module" src="/scripts/visitor-counter.js"></script>

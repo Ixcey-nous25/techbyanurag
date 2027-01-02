@@ -14,11 +14,4 @@ export const site = {
     notes: 'https://notes.techbyanurag.me/',
   },
   activeSection: 'home',
-  analytics: {
-    // Privacy-focused metrics via Simple Analytics (Student Pack).
-    // Create the site in the Simple Analytics dashboard, then flip enabled
-    // to true — the script only loads in production builds.
-    enabled: true,
-    domain: 'techbyanurag.me',
-  },
 } as const;

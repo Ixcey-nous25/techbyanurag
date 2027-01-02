@@ -36,7 +36,7 @@ const flow = [
   { step: '01', title: 'Content', body: 'Markdown notes and dataset-driven findings enter through their own modules.', destination: 'Notes CMS', href: site.modules.notes },
   { step: '02', title: 'Build', body: 'Static generation bundles each module independently with strict typing and clean output.', destination: 'Visualizations', href: site.modules.visualizations },
   { step: '03', title: 'Deploy', body: 'Every module maps to a production origin in one config file — flip DNS, ship.', destination: 'Main hub', href: site.modules.home },
-  { step: '04', title: 'Measure', body: 'Privacy-focused analytics observe traffic without cookies or tracking identifiers.', destination: 'Main hub', href: site.modules.home },
+  { step: '04', title: 'Measure', body: 'Anonymous session IDs power live counts without retaining IP addresses, user agents, or cookies.', destination: 'Main hub', href: site.modules.home },
 ];
 const siteOrigin = new URL(site.url).origin;
 const isExternal = (href: string) => new URL(href, site.url).origin !== siteOrigin;
@@ -100,9 +100,9 @@ const isExternal = (href: string) => new URL(href, site.url).origin !== siteOrig
     <div data-reveal="up" class="mt-12 rounded-xl border border-ink-700/80 bg-ink-900/60 p-6">
       <h2 class="font-display text-lg font-500 text-slate-100">Analytics posture</h2>
       <p class="mt-2 text-sm text-slate-400">
-        Metrics run through {site.analytics.enabled ? 'Simple Analytics' : 'no provider yet'} —
-        no cookies, no fingerprinting, no personal data leaving the visitor's browser.
-        The script only loads in production builds, so local development stays silent.
+        Live visitor counts use anonymous session IDs and visit timestamps. The counter does not
+        store IP addresses, user agents, cookies, or personal identifiers, and stays inactive
+        until its Worker URL is configured.
       </p>
     </div>
   </main>
