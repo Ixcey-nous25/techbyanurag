@@ -82,7 +82,7 @@ if (existingController) {
 
     liveCount.textContent = numberFormat.format(payload.live);
     totalCount.textContent = numberFormat.format(payload.total);
-    const label = `Live visitors: ${numberFormat.format(payload.live)}. Total visits: ${numberFormat.format(payload.total)}.`;
+    const label = `Live visitors: ${numberFormat.format(payload.live)}. Total visitors: ${numberFormat.format(payload.total)}.`;
     widget.setAttribute('aria-label', label);
     widget.title = label;
   }

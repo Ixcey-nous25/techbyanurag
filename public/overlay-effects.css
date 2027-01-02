@@ -239,7 +239,7 @@ html { overflow-x: clip; }
 }
 /* Visitor counter is kept outside document flow and below all modal/navigation layers. */
 .visitor-counter[data-visitor-counter] {
-  position: absolute;
+  position: fixed;
   z-index: 850;
   top: 82px;
   right: max(14px, env(safe-area-inset-right));
@@ -313,13 +313,13 @@ html { overflow-x: clip; }
     position: fixed;
     top: 26px;
     right: 20px;
-    max-width: calc((100vw - 960px) / 2 - 32px);
+    max-width: calc((100vw - 860px) / 2 - 32px);
   }
 }
 
-@media (min-width: 1280px) and (max-width: 1359px) {
-  .visitor-counter-total-label {
-    display: none;
+@media (max-width: 1279px) {
+  .visitor-counter[data-visitor-counter] {
+    top: 82px;
   }
 }
 

@@ -9,7 +9,7 @@ import { visitorCounterUrl } from '../data/visitor-counter';
   data-allow-localhost={import.meta.env.DEV ? 'true' : 'false'}
   aria-live="polite"
   aria-label="Visitor counts are loading"
-  title="Live visitors and total visits"
+  title="Live visitors and total visitors"
   transition:persist="visitor-counter"
 >
   <span class="visitor-counter-dot" aria-hidden="true"></span>
@@ -17,7 +17,7 @@ import { visitorCounterUrl } from '../data/visitor-counter';
   <span class="visitor-counter-live-label">live</span>
   <span class="visitor-counter-separator" aria-hidden="true">·</span>
   <span class="visitor-counter-value" data-total-count>—</span>
-  <span class="visitor-counter-total-label">visits</span>
+  <span class="visitor-counter-total-label">visitors</span>
 </aside>
 
 <script is:inline type="module" src="/scripts/visitor-counter.js"></script>

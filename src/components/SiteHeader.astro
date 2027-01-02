@@ -16,11 +16,20 @@ const activeSection =
   currentPath === '/architecture' ? 'architecture' : site.activeSection;
 ---
 
+<a
+  class="brand-signature"
+  data-brand-signature
+  href={site.modules.home}
+  aria-label="Anurag.Network — Home"
+>
+  <span class="brand-emblem" aria-hidden="true">&gt;_</span>
+  <span class="brand-wordmark">
+    <span class="brand-name">Anurag</span><span class="brand-domain">.Network</span>
+    <span class="brand-live-dot" aria-hidden="true"></span>
+  </span>
+</a>
+
 <header transition:persist="site-header" data-dynamic-island data-open="false" data-active-key={site.activeSection} data-notes-index-endpoint={notesIndexEndpoint} class="dynamic-island" aria-label="Anurag Network navigation">
-  <a class="island-brand" href={site.modules.home} target={isExternal(site.modules.home) ? '_blank' : undefined} rel={isExternal(site.modules.home) ? 'noopener noreferrer' : undefined} aria-label="Anurag.Network home">
-    <span class="island-mark" aria-hidden="true">&gt;_</span>
-    <span>Anurag<span class="text-cyan-300">.Network</span></span>
-  </a>
   <nav id="primary-navigation" class="island-links" data-island-links data-active-index="0" aria-label="Primary navigation">
     {links.map((link) => (
       <a
@@ -55,7 +64,7 @@ const activeSection =
     aria-expanded="false"
     aria-label="Open navigation menu"
   >
-    <span aria-hidden="true">☰</span>
+    <span aria-hidden="true">≡</span>
   </button>
 </header>
 

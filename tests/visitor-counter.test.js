@@ -107,7 +107,7 @@ test('renders validated safe integer counts using textContent and anonymous sess
   assert.equal(browser.totalNode.textContent, '1,248');
   assert.equal(
     browser.attributes['aria-label'],
-    'Live visitors: 4. Total visits: 1,248.',
+    'Live visitors: 4. Total visitors: 1,248.',
   );
 });
 
@@ -193,4 +193,6 @@ test('client transitions reuse one controller and install no inline or unsafe DO
   assert.match(layout, /if \(visitorCounterUrl\) connectSources\.add\(visitorCounterUrl\)/);
   assert.doesNotMatch(layout, /simpleanalytics|scripts\.simpleanalyticscdn\.com/i);
   assert.doesNotMatch(architecturePage, /Simple Analytics|site\.analytics/i);
+  assert.match(component, /<span class="visitor-counter-total-label">visitors<\/span>/);
+  assert.match(controller, /Total visitors: \$\{numberFormat\.format\(payload\.total\)\}/);
 });

@@ -56,22 +56,25 @@ const isExternal = (href: string) => new URL(href, site.url).origin !== siteOrig
 
     <div data-topology class="mt-10">
       <svg class="topology-track" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M 166 30 H 834" />
-        <path class="topology-pulse pulse-home" d="M 166 30 H 500" />
-        <path class="topology-pulse pulse-visualizations" d="M 500 30 H 834" />
-        <path class="topology-pulse pulse-notes" d="M 834 30 H 166" />
-        <circle cx="166" cy="30" r="6" />
-        <circle cx="500" cy="30" r="6" />
-        <circle cx="834" cy="30" r="6" />
+        <path d="M 250 30 H 750" />
+        <path class="topology-pulse pulse-home" d="M 250 30 H 500" />
+        <path class="topology-pulse pulse-visualizations" d="M 500 30 H 750" />
+        <path class="topology-pulse pulse-notes" d="M 750 30 H 250" />
+        <circle cx="250" cy="30" r="6" />
+        <circle cx="750" cy="30" r="6" />
       </svg>
-      <div class="grid gap-4 md:grid-cols-3">
+      <div class="grid gap-4 md:grid-cols-2">
         {layers.map((layer, index) => (
           <article
+            data-portal-card={layer.key}
             data-reveal="up"
             data-reveal-order={index}
-            class="portal-card glass-card"
+            class:list={[
+              'portal-card glass-card',
+              layer.key === 'notes' && 'portal-card-notes md:col-span-2',
+            ]}
           >
-            <a data-tilt-card data-portal={layer.key} href={layer.href} target={isExternal(layer.href) ? '_blank' : undefined} rel={isExternal(layer.href) ? 'noopener noreferrer' : undefined} aria-label={`Open ${layer.name} at ${layer.host}`} class="portal-card-link group">
+            <a data-tilt-card data-portal={layer.key} href={layer.href} target={isExternal(layer.href) ? '_blank' : undefined} rel={isExternal(layer.href) ? 'noopener noreferrer' : undefined} aria-label={`Open ${layer.name} at ${layer.host}`} class:list={['portal-card-link group', layer.key === 'notes' && 'portal-card-link-notes']}>
               <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-mint-500/10 ring-1 ring-mint-500/30">
                 <Icon name={layer.icon} class="h-5 w-5 text-mint-400" />
               </span>
