@@ -1,8 +1,8 @@
 ---
-import { site } from '../config/site';
+import { isOwnDomain, site } from '../config/site';
 
 const siteOrigin = new URL(site.url).origin;
-const isExternal = (href: string) => new URL(href, site.url).origin !== siteOrigin;
+const isExternal = (href: string) => new URL(href, site.url).origin !== siteOrigin && !isOwnDomain(href);
 const notesIndexEndpoint = import.meta.env.PUBLIC_ASK_NOTES_URL ?? '';
 const links = [
   { key: 'home', href: site.modules.home, label: 'Home' },

@@ -15,3 +15,12 @@ export const site = {
   },
   activeSection: 'home',
 } as const;
+
+export function isOwnDomain(href: string): boolean {
+  try {
+    const hostname = new URL(href, site.url).hostname.toLowerCase();
+    return hostname === 'techbyanurag.me' || hostname.endsWith('.techbyanurag.me');
+  } catch {
+    return false;
+  }
+}

@@ -24,7 +24,7 @@ const pillars: Array<{ icon: IconName; title: string; body: string }> = [
 <section id="focus" class="scroll-mt-20 border-t border-ink-700/40 py-20 md:py-28">
   <div class="mx-auto max-w-6xl px-4 sm:px-6">
     <p class="font-mono text-xs text-mint-400">// 03 — focus</p>
-    <h2 class="mt-2 font-display text-3xl font-600 text-slate-50 sm:text-4xl">Technical focus</h2>
+    <h2 class="mt-2 font-display text-3xl font-semibold text-slate-50 sm:text-4xl">Technical focus</h2>
 
     <div class="mt-10 grid gap-4 md:grid-cols-3">
       {pillars.map((p, index) => (
@@ -32,7 +32,7 @@ const pillars: Array<{ icon: IconName; title: string; body: string }> = [
           <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-mint-500/10 ring-1 ring-mint-500/30">
             <Icon name={p.icon} class="h-5 w-5 text-mint-400" />
           </span>
-          <h3 class="mt-4 font-display text-lg font-500 text-slate-100">{p.title}</h3>
+          <h3 class="mt-4 font-display text-lg font-medium text-slate-100">{p.title}</h3>
           <p class="mt-2 text-sm text-slate-400">{p.body}</p>
         </div>
       ))}

@@ -15,7 +15,7 @@ import { site } from '../config/site';
       offensive security · open for collaboration
     </p>
 
-    <h1 data-reveal="up" data-reveal-order="1" class="max-w-3xl font-display text-4xl font-700 leading-tight tracking-tight text-slate-50 sm:text-5xl md:text-6xl">
+    <h1 data-reveal="up" data-reveal-order="1" class="max-w-3xl font-display text-4xl font-bold leading-tight tracking-tight text-slate-50 sm:text-5xl md:text-6xl">
       Breaking systems <span class="text-glow text-mint-400">so they can't be broken.</span>
     </h1>
 
@@ -27,14 +27,13 @@ import { site } from '../config/site';
     <div data-reveal="up" data-reveal-order="3" class="mt-8 flex flex-col gap-3 sm:flex-row">
       <a
         href="#victories"
-        class="motion-button inline-flex items-center justify-center rounded-md bg-mint-500 px-5 py-2.5 font-mono text-sm font-500 text-ink-950 transition hover:bg-mint-400 hover:shadow-[0_0_24px_rgba(52,211,153,0.35)]"
+        class="motion-button inline-flex items-center justify-center rounded-md bg-mint-500 px-5 py-2.5 font-mono text-sm font-medium text-ink-950 transition hover:bg-mint-400 hover:shadow-[0_0_24px_rgba(52,211,153,0.35)]"
       >
         View victories
       </a>
       <a
         href={site.modules.visualizations}
-        target="_blank"
-        rel="noopener noreferrer"
+        target={undefined}
         class="motion-button inline-flex items-center justify-center rounded-md border border-ink-600 px-5 py-2.5 font-mono text-sm text-slate-300 transition hover:border-mint-500/50 hover:text-mint-300"
       >
         Explore visualizations
@@ -43,14 +42,14 @@ import { site } from '../config/site';
 
     <dl class="mt-16 grid grid-cols-2 gap-4 sm:grid-cols-4">
       {[
-        { k: 'CVEs', v: '12+' },
-        { k: 'Programs', v: '30+' },
-        { k: 'Hall of Fames', v: '8' },
-        { k: 'Notes Published', v: '40+' },
+        { k: 'CVEs', v: 'Verified' },
+        { k: 'Programs', v: 'Authorized' },
+        { k: 'Halls of Fame', v: 'Recognized' },
+        { k: 'Notes', v: 'Curated' },
       ].map(({ k, v }, index) => (
-        <div data-tilt-card data-reveal="up" data-reveal-order={index + 4} class="rounded-lg border border-ink-700/80 bg-ink-900/60 p-4 transition hover:border-mint-500/40">
-          <dd class="font-display text-2xl font-600 text-mint-400 sm:text-3xl">{v}</dd>
-          <dt class="mt-1 font-mono text-xs text-slate-500">{k}</dt>
+        <div data-tilt-card data-reveal="up" data-reveal-order={index + 4} class="flex flex-col-reverse rounded-lg border border-ink-700/80 bg-ink-900/60 p-4 transition hover:border-mint-500/40">
+          <dt class="mt-1 font-mono text-xs text-slate-400">{k}</dt>
+          <dd class="mt-1 flex flex-col-reverse font-display text-xl font-semibold text-mint-400 sm:text-2xl">{v}</dd>
         </div>
       ))}
     </dl>

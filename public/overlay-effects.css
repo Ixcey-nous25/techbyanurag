@@ -222,9 +222,12 @@ html { overflow-x: clip; }
 .floating-cta-later:hover { color: #e2e8f0; }
 
 @media (max-width: 390px) {
-  .floating-cta-card { padding-right: 20px; padding-left: 20px; }
-  .floating-cta-channel { gap: 8px; padding-right: 9px; padding-left: 9px; }
-  .floating-cta-join { padding-right: 12px; padding-left: 12px; }
+  .floating-cta-card { width: calc(100vw - 24px); padding: 28px 16px 16px; }
+  .floating-cta-channel { grid-template-columns: 34px minmax(0, 1fr) auto; gap: 6px; padding: 8px 7px; }
+  .floating-cta-channel-copy { min-width: 0; }
+  .floating-cta-channel-copy strong,
+  .floating-cta-channel-copy > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .floating-cta-join { max-width: 58px; padding: 0 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

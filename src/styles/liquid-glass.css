@@ -23,6 +23,7 @@ body {
   padding-top: 5.75rem;
   color: #e7eefb;
   background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgb(16 185 129 / 8%), transparent 72%),
     radial-gradient(ellipse 44rem 30rem at 12% 2%, rgb(34 211 238 / 9%), transparent 72%),
     radial-gradient(ellipse 40rem 32rem at 90% 14%, rgb(99 102 241 / 10%), transparent 74%),
     radial-gradient(ellipse 55rem 34rem at 48% 70%, rgb(16 185 129 / 6%), transparent 76%),
@@ -39,7 +40,7 @@ body {
   opacity: 0.72;
 }
 
-body > :not([data-ambient-canvas]) {
+:where(body > :not([data-ambient-canvas], dialog)) {
   position: relative;
   z-index: 1;
 }

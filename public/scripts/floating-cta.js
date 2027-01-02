@@ -70,7 +70,7 @@ if (dialog instanceof HTMLDialogElement && dialog.dataset.ready !== 'true') {
       !shouldDisplay(mode, sessionStore, localStore)
     ) return;
     trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    dialog.show();
+    dialog.showModal();
     dialog.dataset.state = 'opening';
     previousBodyOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';

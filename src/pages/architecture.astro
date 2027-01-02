@@ -3,7 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import Icon from '../components/Icon.astro';
-import { site } from '../config/site.ts';
+import { isOwnDomain, site } from '../config/site.ts';
 
 const layers = [
   {
@@ -39,14 +39,14 @@ const flow = [
   { step: '04', title: 'Measure', body: 'Anonymous session IDs power live counts without retaining IP addresses, user agents, or cookies.', destination: 'Main hub', href: site.modules.home },
 ];
 const siteOrigin = new URL(site.url).origin;
-const isExternal = (href: string) => new URL(href, site.url).origin !== siteOrigin;
+const isExternal = (href: string) => new URL(href, site.url).origin !== siteOrigin && !isOwnDomain(href);
 ---
 
 <BaseLayout title="Architecture — Anurag Network" description="How the Anurag Network hub is structured: decoupled modules, subdomain-ready deployment, and privacy-first analytics.">
   <SiteHeader transition:persist="site-navigation" />
-  <main class="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
+  <main id="main-content" class="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
     <p class="font-mono text-xs text-mint-400">// architecture — system flows</p>
-    <h1 class="mt-2 font-display text-3xl font-600 text-slate-50 sm:text-4xl">
+    <h1 class="mt-2 font-display text-3xl font-semibold text-slate-50 sm:text-4xl">
       Built like a <span class="text-glow text-mint-400">production system</span>
     </h1>
     <p class="mt-3 max-w-xl text-sm text-slate-400">
@@ -64,18 +64,18 @@ const isExternal = (href: string) => new URL(href, site.url).origin !== siteOrig
         <circle cx="500" cy="30" r="6" />
         <circle cx="834" cy="30" r="6" />
       </svg>
-      <div class="grid gap-4 md:grid-cols-6">
+      <div class="grid gap-4 md:grid-cols-3">
         {layers.map((layer, index) => (
           <article
             data-reveal="up"
             data-reveal-order={index}
-            class={`portal-card glass-card ${layer.key === 'notes' ? 'md:col-span-6' : 'md:col-span-3'}`}
+            class="portal-card glass-card"
           >
             <a data-tilt-card data-portal={layer.key} href={layer.href} target={isExternal(layer.href) ? '_blank' : undefined} rel={isExternal(layer.href) ? 'noopener noreferrer' : undefined} aria-label={`Open ${layer.name} at ${layer.host}`} class="portal-card-link group">
               <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-mint-500/10 ring-1 ring-mint-500/30">
                 <Icon name={layer.icon} class="h-5 w-5 text-mint-400" />
               </span>
-              <h2 class="mt-4 font-display text-lg font-500 text-slate-100 group-hover:text-mint-300">{layer.name}</h2>
+              <h2 class="mt-4 font-display text-lg font-medium text-slate-100 group-hover:text-mint-300">{layer.name}</h2>
               <p class="mt-3 text-sm text-slate-400">{layer.body}</p>
               <span class="portal-arrow">Open module <span aria-hidden="true">→</span></span>
             </a>
@@ -85,12 +85,12 @@ const isExternal = (href: string) => new URL(href, site.url).origin !== siteOrig
       </div>
     </div>
 
-    <h2 class="mt-20 font-display text-2xl font-600 text-slate-50">Delivery flow</h2>
+    <h2 class="mt-20 font-display text-2xl font-semibold text-slate-50">Delivery flow</h2>
     <ol class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {flow.map((f, index) => (
         <li data-tilt-card data-reveal="up" data-reveal-order={index} class="relative rounded-xl border border-ink-700/80 bg-ink-900/60 p-5">
           <span class="font-mono text-xs text-mint-400">{f.step}</span>
-          <h3 class="mt-2 font-display text-base font-500 text-slate-100">{f.title}</h3>
+          <h3 class="mt-2 font-display text-base font-medium text-slate-100">{f.title}</h3>
           <p class="mt-2 text-sm text-slate-400">{f.body}</p>
           <a href={f.href} target={isExternal(f.href) ? '_blank' : undefined} rel={isExternal(f.href) ? 'noopener noreferrer' : undefined} class="flow-portal">Explore {f.destination} <span aria-hidden="true">→</span></a>
         </li>
@@ -98,7 +98,7 @@ const isExternal = (href: string) => new URL(href, site.url).origin !== siteOrig
     </ol>
 
     <div data-reveal="up" class="mt-12 rounded-xl border border-ink-700/80 bg-ink-900/60 p-6">
-      <h2 class="font-display text-lg font-500 text-slate-100">Analytics posture</h2>
+      <h2 class="font-display text-lg font-medium text-slate-100">Analytics posture</h2>
       <p class="mt-2 text-sm text-slate-400">
         Live visitor counts use anonymous session IDs and visit timestamps. The counter does not
         store IP addresses, user agents, cookies, or personal identifiers, and stays inactive

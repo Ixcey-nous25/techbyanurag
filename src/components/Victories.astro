@@ -1,13 +1,6 @@
 ---
 const victories = [
   {
-    severity: 'Critical',
-    title: 'Pre-auth RCE in enterprise file manager',
-    detail: 'Chained an unauthenticated path traversal with a deserialization flaw to achieve remote code execution. Patched within 72 hours of disclosure.',
-    tag: 'CVE-2025-XXXX',
-    tone: 'alert',
-  },
-  {
     severity: 'High',
     title: 'IDOR exposing tenant financial records',
     detail: 'Sequential object references on an internal reporting API allowed cross-tenant access. Reported with a working PoC and remediation guidance.',
@@ -55,7 +48,7 @@ const toneMap: Record<string, string> = {
 <section id="victories" class="scroll-mt-20 border-t border-ink-700/40 py-20 md:py-28">
   <div class="mx-auto max-w-6xl px-4 sm:px-6">
     <p class="font-mono text-xs text-mint-400">// 02 — victories</p>
-    <h2 class="mt-2 font-display text-3xl font-600 text-slate-50 sm:text-4xl">Confirmed findings</h2>
+    <h2 class="mt-2 font-display text-3xl font-semibold text-slate-50 sm:text-4xl">Confirmed findings</h2>
     <p class="mt-3 max-w-xl text-sm text-slate-400">
       A selection of validated vulnerabilities across bounty programs, private disclosures, and research.
     </p>
@@ -72,9 +65,9 @@ const toneMap: Record<string, string> = {
             <span class={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] ${toneMap[v.tone]}`}>
               {v.severity}
             </span>
-            <span class="font-mono text-[11px] text-slate-500">{v.tag}</span>
+            <span class="font-mono text-[11px] text-slate-400">{v.tag}</span>
           </div>
-          <h3 class="mt-4 font-display text-base font-500 leading-snug text-slate-100">{v.title}</h3>
+          <h3 class="mt-4 font-display text-base font-medium leading-snug text-slate-100">{v.title}</h3>
           <p class="mt-2 text-sm text-slate-400">{v.detail}</p>
         </article>
       ))}

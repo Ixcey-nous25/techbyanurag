@@ -1,4 +1,12 @@
 (() => {
+  const isOwnDomain = (href) => {
+    try {
+      const hostname = new URL(href).hostname.toLowerCase();
+      return hostname === 'techbyanurag.me' || hostname.endsWith('.techbyanurag.me');
+    } catch {
+      return false;
+    }
+  };
   const island = document.querySelector('[data-dynamic-island]');
   const navigation = island?.querySelector('[data-island-links]');
   const toggle = island?.querySelector('[data-island-toggle]');
@@ -218,7 +226,14 @@
 
   const score = (item, terms) => {
     const haystack = `${item.title} ${item.detail} ${item.keywords ?? ''}`.normalize('NFKC').toLowerCase();
-    return terms.reduce((total, term) => total + (haystack.includes(term) ? 1 : 0), 0);
+    const stopWords = new Set(['and', 'the', 'for', 'with', 'from', 'into', 'this', 'that', 'are', 'was', 'about']);
+    const shortAcronyms = new Set(['sqli', 'xss', 'ad', 'ci', 'cd', 'os', 'ip']);
+    const tokens = new Set(haystack.match(/[a-z0-9]+/g) ?? []);
+    const searchTerms = terms
+      .map((term) => term.replace(/[^a-z0-9-]/g, ''))
+      .filter((term) => term && (term.length >= 3 || shortAcronyms.has(term)) && !stopWords.has(term));
+    if (!searchTerms.length) return terms.length ? 0 : 0;
+    return searchTerms.reduce((total, term) => total + (tokens.has(term) ? 1 : 0), 0);
   };
 
   const renderResults = () => {
@@ -242,7 +257,7 @@
       item.setAttribute('role', 'presentation');
       link.className = 'command-result';
       link.href = command.href;
-      if (new URL(command.href).origin !== window.location.origin) {
+      if (new URL(command.href).origin !== window.location.origin && !isOwnDomain(command.href)) {
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
       }

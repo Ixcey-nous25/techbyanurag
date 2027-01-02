@@ -3,7 +3,7 @@ type FloatingCtaDisplayMode = 'per-session' | 'every-load' | 'cooldown';
 // Edit this object to update the community invite, copy, or display behavior.
 // The destination must be an absolute HTTPS URL; invalid destinations fail the build.
 export const floatingCta = {
-  enabled: true,
+  enabled: false,
   title: 'Join Anurag.Network',
   description: 'Stay connected for instant security writeups, CTF breakdowns & direct drops.',
   channelTitle: 'Official Telegram',
@@ -12,7 +12,7 @@ export const floatingCta = {
   ctaUrl: 'https://t.me/your_telegram_handle',
   secondaryLabel: 'Maybe later',
   delayMs: 650,
-  displayMode: 'every-load' satisfies FloatingCtaDisplayMode,
+  displayMode: 'cooldown' satisfies FloatingCtaDisplayMode,
 } as const;
 
 const destinationIsValid = (() => {

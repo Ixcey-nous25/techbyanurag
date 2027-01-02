@@ -1,6 +1,8 @@
-@import "@fontsource-variable/space-grotesk";
-@import "@fontsource-variable/inter";
-@import "@fontsource/jetbrains-mono";
+@import "@fontsource-variable/space-grotesk/wght.css";
+@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource/jetbrains-mono/latin-400.css";
+@import "@fontsource/jetbrains-mono/latin-600.css";
+@import "@fontsource/jetbrains-mono/latin-700.css";
 @import "tailwindcss";
 
 @theme {
@@ -384,6 +386,9 @@ body {
 }
 
 @media (max-width: 767px) {
+  [data-topology] .topology-track {
+    display: none;
+  }
   .hero-orbit {
     opacity: 0.55;
     right: -14rem;

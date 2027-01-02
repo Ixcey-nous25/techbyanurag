@@ -1,22 +1,22 @@
 ---
-import { site } from '../config/site';
+import { isOwnDomain, site } from '../config/site';
 
 const year = new Date().getFullYear();
 const siteOrigin = new URL(site.url).origin;
-const isExternal = (href: string) => new URL(href, site.url).origin !== siteOrigin;
+const isExternal = (href: string) => new URL(href, site.url).origin !== siteOrigin && !isOwnDomain(href);
 ---
 
 <footer data-reveal="up" class="border-t border-ink-700/60 bg-ink-900/50">
   <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 sm:px-6 md:flex-row">
-    <p class="font-mono text-xs text-slate-500">
+    <p class="font-mono text-xs text-slate-400">
       &copy; {year} Anurag Network — built for the offense, defended by design.
     </p>
-    <div class="flex items-center gap-4 font-mono text-xs">
+    <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 font-mono text-xs sm:justify-end">
       <a href={site.modules.home} target={isExternal(site.modules.home) ? '_blank' : undefined} rel={isExternal(site.modules.home) ? 'noopener noreferrer' : undefined} class="text-slate-400 transition hover:text-mint-300">Home</a>
       <a href={site.modules.architecture} target={isExternal(site.modules.architecture) ? '_blank' : undefined} rel={isExternal(site.modules.architecture) ? 'noopener noreferrer' : undefined} class="text-slate-400 transition hover:text-mint-300">Architecture</a>
       <a href={site.modules.visualizations} target={isExternal(site.modules.visualizations) ? '_blank' : undefined} rel={isExternal(site.modules.visualizations) ? 'noopener noreferrer' : undefined} class="text-slate-400 transition hover:text-mint-300">Visualizations</a>
       <a href={site.modules.notes} target={isExternal(site.modules.notes) ? '_blank' : undefined} rel={isExternal(site.modules.notes) ? 'noopener noreferrer' : undefined} class="text-slate-400 transition hover:text-mint-300">Notes</a>
-      <span class="inline-flex items-center gap-1.5 text-slate-500">
+      <span class="inline-flex items-center gap-1.5 text-slate-400">
         <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-mint-400"></span>
         systems nominal
       </span>
