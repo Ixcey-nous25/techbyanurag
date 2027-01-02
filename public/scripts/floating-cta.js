@@ -8,7 +8,6 @@ import {
 const dialog = document.querySelector('[data-floating-cta]');
 if (dialog instanceof HTMLDialogElement && dialog.dataset.ready !== 'true') {
   dialog.dataset.ready = 'true';
-  const card = dialog.querySelector('.floating-cta-card');
   const join = dialog.querySelector('[data-floating-join]');
   const mode = dialog.dataset.displayMode;
   const delayMs = Number(dialog.dataset.delayMs);
@@ -21,7 +20,6 @@ if (dialog instanceof HTMLDialogElement && dialog.dataset.ready !== 'true') {
   let openTimer = 0;
   let dismissedThisVisit = false;
   let disposed = false;
-  let previousBodyOverflow = '';
 
   if (join instanceof HTMLAnchorElement) {
     const safeDestination = validateDestination(join.getAttribute('href'));
@@ -44,7 +42,7 @@ if (dialog instanceof HTMLDialogElement && dialog.dataset.ready !== 'true') {
   const finishClose = () => {
     window.clearTimeout(dismissTimer);
     if (dialog.open) {
-      document.body.style.overflow = previousBodyOverflow;
+      document.body.classList.remove('floating-cta-scroll-locked');
       restoreFocus();
       dialog.close();
     }
@@ -72,8 +70,7 @@ if (dialog instanceof HTMLDialogElement && dialog.dataset.ready !== 'true') {
     trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialog.showModal();
     dialog.dataset.state = 'opening';
-    previousBodyOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    document.body.classList.add('floating-cta-scroll-locked');
     window.requestAnimationFrame(() => {
       if (dialog.open) dialog.dataset.state = 'open';
     });
@@ -117,25 +114,11 @@ if (dialog instanceof HTMLDialogElement && dialog.dataset.ready !== 'true') {
   }, { signal });
   dialog.addEventListener('close', () => {
     dialog.dataset.state = 'closed';
-    document.body.style.overflow = previousBodyOverflow;
+    document.body.classList.remove('floating-cta-scroll-locked');
     restoreFocus();
   }, { signal });
   join?.addEventListener('click', () => close(), { signal });
   document.addEventListener('site:overlay-open', () => close(false, false), { signal });
-
-  const updateSheen = (event) => {
-    if (!(card instanceof HTMLElement) || event.pointerType === 'touch') return;
-    const bounds = card.getBoundingClientRect();
-    card.style.setProperty('--sheen-x', `${event.clientX - bounds.left}px`);
-    card.style.setProperty('--sheen-y', `${event.clientY - bounds.top}px`);
-  };
-  if (card instanceof HTMLElement && window.matchMedia('(pointer: fine)').matches) {
-    card.addEventListener('pointermove', updateSheen, { signal });
-    card.addEventListener('pointerleave', () => {
-      card.style.removeProperty('--sheen-x');
-      card.style.removeProperty('--sheen-y');
-    }, { signal });
-  }
 
   const scheduleOpen = () => {
     if (disposed || !shouldDisplay(mode, sessionStore, localStore)) return;
