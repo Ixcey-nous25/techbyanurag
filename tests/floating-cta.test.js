@@ -78,12 +78,25 @@ test('floating CTA sources contain no inline handlers, unsafe eval, or unsafe DO
   ];
   const sources = await Promise.all(files.map((file) => readFile(new URL(`../${file}`, import.meta.url), 'utf8')));
   const config = await readFile(new URL('../src/data/floating-cta.ts', import.meta.url), 'utf8');
+  const styles = await readFile(new URL('../public/overlay-effects.css', import.meta.url), 'utf8');
   const source = sources.join('\n');
   assert.doesNotMatch(source, /\bon[a-z]+\s*=/i);
   assert.doesNotMatch(source, /\bunsafe-eval\b|\bnew\s+Function\b/);
   assert.doesNotMatch(source, /\.(?:innerHTML|outerHTML)\b|\binsertAdjacentHTML\b/);
   assert.match(sources[0], /<script is:inline type="module" src="\/scripts\/floating-cta\.js"><\/script>/);
   assert.doesNotMatch(sources[0], /<script(?:\s[^>]*)?>(?!\s*<\/script>)[\s\S]*?<\/script>/);
+  assert.match(styles, /\.floating-cta:not\(\[open\]\)\s*\{\s*display:\s*none;/);
+  const openOverlayRule = styles.match(/\.floating-cta\[open\]\s*\{([^}]*)\}/)?.[1] ?? '';
+  for (const declaration of [
+    'position:\\s*fixed',
+    'inset:\\s*0',
+    'width:\\s*100vw',
+    'height:\\s*100dvh',
+    'z-index:\\s*2000',
+    'display:\\s*grid',
+  ]) {
+    assert.match(openOverlayRule, new RegExp(declaration), `open overlay missing ${declaration}`);
+  }
   for (const field of ['title', 'description', 'channelTitle', 'channelSubtitle', 'ctaLabel', 'ctaUrl', 'secondaryLabel', 'delayMs', 'displayMode']) {
     assert.match(config, new RegExp(`\\b${field}:`), `missing editable ${field} setting`);
   }

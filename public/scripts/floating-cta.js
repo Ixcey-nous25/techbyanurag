@@ -77,7 +77,7 @@ if (dialog instanceof HTMLDialogElement && dialog.dataset.ready !== 'true') {
     window.requestAnimationFrame(() => {
       if (dialog.open) dialog.dataset.state = 'open';
     });
-    dialog.querySelector('[data-floating-close]')?.focus();
+    dialog.focus({ preventScroll: true });
   };
 
   dialog.querySelectorAll('[data-floating-close]').forEach((button) => {
@@ -104,6 +104,9 @@ if (dialog instanceof HTMLDialogElement && dialog.dataset.ready !== 'true') {
     const last = focusable.at(-1);
     if (!first || !last) {
       event.preventDefault();
+    } else if (document.activeElement === dialog) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
     } else if (event.shiftKey && document.activeElement === first) {
       event.preventDefault();
       last.focus();
